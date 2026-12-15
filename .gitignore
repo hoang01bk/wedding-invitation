@@ -11,3 +11,4 @@ backups/
 *.db*
 *.pem
 .DS_Store
+*.dump

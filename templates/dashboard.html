@@ -1,0 +1,25 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thiệp của tôi</title>
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/editor.css"><link rel="stylesheet" href="/static/account.css">
+{% macro token() %}<input type="hidden" name="token" value="{{session.token}}">{% endmacro %}
+<body class="dashboard">
+<div class="bar"><a class="brand" href="/admin"><span>♡</span> Thiệp cưới</a><div class="actions"><a href="/account/password">Đổi mật khẩu</a><form action="/logout" method="post">{{token()}}<button>Đăng xuất</button></form></div></div>
+<main>
+<p>{{g.email}}</p><h1>Thiệp của tôi</h1>
+{% for msg in get_flashed_messages() %}<p role="status">{{msg}}</p>{% endfor %}
+<form action="/cards" method="post" class="create">{{token()}}<input required name="title" aria-label="Tên thiệp" placeholder="Đặt tên cho thiệp mới" maxlength="100"><button class="dark">+ Tạo thiệp</button></form>
+{% for slug,title,published,draft in cards %}
+{% set path='/c/'+slug %}
+<article>
+<p>{{'Đã xuất bản' if published else 'Chưa xuất bản'}}{{' · Có bản nháp' if draft}}</p>
+<h2>{{title}}</h2>
+<div class="tools"><a class="button dark" href="{{path}}/admin">Chỉnh sửa</a>
+<a class="button" href="{{path}}/admin#guests">Khách mời</a>
+{% if published %}<a class="button" target="_blank" href="{{path}}/">Xem thiệp ↗</a>{% endif %}
+</div>
+<details><summary>Quản lý</summary>
+<form method="post" action="/cards/{{slug}}/rename">{{token()}}<label>Tên thiệp<input required name="title" maxlength="100" value="{{title}}"></label><button>Lưu tên</button></form>
+{% if published %}<form method="post" action="/cards/{{slug}}/unpublish" onsubmit="return confirm('Ngừng chia sẻ thiệp này? Các liên kết sẽ tạm ngừng hoạt động.')">{{token()}}<button>Ngừng chia sẻ</button></form>{% endif %}</details>
+</article>
+{% else %}<section><h2>Bạn chưa có thiệp nào</h2><p>Đặt tên thiệp để bắt đầu chọn mẫu và điền thông tin.</p></section>{% endfor %}
+</main></body></html>

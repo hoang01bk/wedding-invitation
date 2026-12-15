@@ -3,3 +3,5 @@
 !app.py
 !templates/
 !static/
+!storage.py
+!accounts.py

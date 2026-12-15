@@ -1,25 +1,18 @@
-from flask import Flask, request, session, redirect, render_template, send_from_directory, abort, flash
-from flask import send_file, url_for
+from flask import Flask, request, redirect, render_template, send_from_directory, abort, flash
+from flask import send_file, g
 from urllib.parse import urlencode, urlsplit
 import io, xlsxwriter
 import re, calendar
-import sqlite3, json, secrets, datetime, os
+import json, secrets, datetime, os
 from pathlib import Path
 
 app = Flask(__name__)
-data = Path(app.root_path)/'data'
-data.mkdir(exist_ok=True, mode=0o700)
-def secret(name):
-    path=data/name
-    if not path.exists():
-        path.write_text(secrets.token_urlsafe(16))
-        path.chmod(0o600)
-    return path.read_text().strip()
+from storage import data, db, secret, initialize
+from accounts import users
+app.secret_key=secret('session-key')
+app.register_blueprint(users)
+initialize()
 
-app.secret_key=secret('key')
-password=os.getenv('ADMIN_PASSWORD') or secret('password')
-if not password.strip():
-    raise RuntimeError('Mật khẩu quản trị không được để trống')
 public_url=os.getenv('PUBLIC_URL','').strip().rstrip('/')
 if public_url:
     origin=urlsplit(public_url)
@@ -36,44 +29,50 @@ defaults=dict(theme='gold', envelope=True, story=[], second={}, qr='', qr2='', g
     note='Chúng mình trân trọng mời bạn đến chung vui trong ngày đặc biệt này. Sự hiện diện của bạn là món quà quý giá nhất với chúng mình.',
     cover='/static/0.jpg', photos=['/static/'+p.name for p in sorted(Path(app.static_folder).glob('1*.jpg'))], music='/static/piano.wav')
 
-def db():
-    return sqlite3.connect(data/'site.db')
-with db() as con:
-    con.execute('create table if not exists site(id integer primary key, content text)')
-    con.execute('create table if not exists guests(name text, seats integer, message text)')
-    con.execute("""create table if not exists invites(
-        code text primary key, name text, side text, seats integer, message text default '')""")
+@app.get('/health')
+def health():
+    with db() as con:
+        con.execute('select 1')
+    return 'ok'
 
-    con.execute('create table if not exists wishes(id integer primary key, name text, message text, visible integer default 0)')
-    for table in ('guests','invites'):
-        if 'party' not in [r[1] for r in con.execute(f'pragma table_info({table})')]:
-            con.execute(f"alter table {table} add column party text default ''")
+
+@app.before_request
+def select_card():
+    if request.blueprint or request.endpoint in ('static','health',None):
+        return
+    slug=request.view_args.pop('slug')
+    with db() as con:
+        row=con.execute("""SELECT c.id,owner_id,exists(select 1 from site where card_id=c.id and id=1)
+                           FROM cards c WHERE slug=%s""",(slug,)).fetchone()
+    if not row:
+        abort(404)
+    g.card_id,owner,published=row
+    g.owner=bool(g.uid and owner==g.uid)
+    g.prefix='/c/'+slug
+    g.published=published
+    if request.endpoint in ('admin','sample','preview','create_invites','export','change_side','moderate','editor'):
+        if not g.uid and request.method=='GET': return redirect('/login')
+        if not g.owner: abort(404)
+    elif not published and not (g.owner and request.endpoint=='media'):
+        abort(404)
+
 
 def site(edit=False):
     with db() as con:
-        row=con.execute('select id,content from site where id<=? order by id desc limit 1',(2 if edit else 1,)).fetchone()
+        row=con.execute('select id,content from site where card_id=%s and id<=%s order by id desc limit 1',(g.card_id,2 if edit else 1)).fetchone()
     return {**defaults, **(json.loads(row[1]) if row else {}), 'draft': bool(row and row[0]==2)}
 
 @app.after_request
 def prevent_stale_forms(response):
-    if request.endpoint in ('admin','home','side_card','export'):
-        response.headers['Cache-Control'] = 'private, no-store'
+    if request.endpoint not in ('static','media','health'):
+        response.headers['Cache-Control']='private, no-store'
+    response.headers['X-Content-Type-Options']='nosniff'
     return response
-
-@app.before_request
-def check():
-    if request.method=='POST' and (not session.get('token') or request.form.get('token')!=session['token']):
-        if request.endpoint in ('admin', 'create_invites'):
-            flash('Phiên đã thay đổi. Yêu cầu chưa được xử lý. Vui lòng thử lại.')
-            return redirect('/admin', code=303)
-        abort(403)
-    if request.endpoint in ('home','admin'):
-        session.setdefault('token',secrets.token_hex(24))
 
 def invitation(code):
     if code:
         with db() as con:
-            row=con.execute('select name,side from invites where code=?',(code,)).fetchone()
+            row=con.execute('select name,side from invites where card_id=%s and code=%s',(g.card_id,code,)).fetchone()
         if not row: abort(404)
         return row
     return '', ''
@@ -98,14 +97,13 @@ def wedding_ceremony(s,key):
     return ceremony(s,dict(date=day,time=hour,venue=s.get(key+'_place') or place,
                            address=s.get(key+'_address','')),title)
 
-@app.get('/moi/<sender>')
+@app.get('/c/<slug>/moi/<sender>')
 def side_card(sender):
     if sender not in senders: abort(404)
-    session.setdefault('token',secrets.token_hex(24))
     return render_card(site(),sender=sender)
 
-@app.get('/')
-@app.get('/i/<code>')
+@app.get('/c/<slug>/')
+@app.get('/c/<slug>/i/<code>')
 def home(code=''):
     return render_card(site(),code)
 
@@ -128,15 +126,15 @@ def render_card(s,code='',preview=False,sender=''):
     wishes=[]
     if s['theme']=='vuquy':
         with db() as con:
-            wishes=con.execute('select name,message from wishes where visible=1 order by id desc').fetchall()
+            wishes=con.execute('select name,message from wishes where card_id=%s and visible=1 order by id desc',(g.card_id,)).fetchall()
     return render_template('home.html',rites=rites,ritual=ritual,sender=sender,wishes=wishes,side=side,month=month,s=s,d=main['start'],main=main,events=events,name=name,code=code,preview=preview)
 
 def return_card(code):
-    if code: return url_for('home',code=code)
+    if code: return g.prefix+'/i/'+code
     sender=request.form.get('sender','')
-    return url_for('side_card',sender=sender) if sender in senders else '/'
+    return g.prefix+('/moi/'+sender if sender in senders else '/')
 
-@app.post('/rsvp')
+@app.post('/c/<slug>/rsvp')
 def reply():
     code=request.form.get('code','')
     guest,side=invitation(code)
@@ -149,13 +147,13 @@ def reply():
     if not name or len(name)>100 or seats not in range(11): abort(400)
     with db() as con:
         if code:
-            con.execute('update invites set seats=?,message=?,party=? where code=?',(seats,message,party,code))
+            con.execute('update invites set seats=%s,message=%s,party=%s where card_id=%s and code=%s',(seats,message,party,g.card_id,code))
         else:
-            con.execute('insert into guests(name,seats,message,party) values(?,?,?,?)',(name,seats,message,party))
+            con.execute('insert into guests(card_id,name,seats,message,party) values(%s,%s,%s,%s,%s)',(g.card_id,name,seats,message,party))
     flash('Cảm ơn bạn! Chúng mình đã nhận được phản hồi.')
     return redirect(return_card(code)+'#rsvp')
 
-@app.post('/wishes')
+@app.post('/c/<slug>/wishes')
 def submit_wish():
     if site()['theme']!='vuquy': abort(404)
     f=request.form
@@ -164,20 +162,18 @@ def submit_wish():
     msg=f['message'].strip()
     if not 0<len(name)<=100 or not 0<len(msg)<=1000: abort(400)
     with db() as con:
-        con.execute('insert into wishes(name,message) values(?,?)',(name,msg))
+        con.execute('insert into wishes(card_id,name,message) values(%s,%s,%s)',(g.card_id,name,msg))
     flash('Đã nhận lời chúc. Cảm ơn bạn!','wish')
     return redirect(return_card(code)+'#book')
 
-@app.post('/admin/wishes/<int:wid>')
+@app.post('/c/<slug>/admin/wishes/<int:wid>')
 def moderate(wid):
-    if not session.get('admin'): abort(403)
     with db() as con:
-        con.execute('update wishes set visible=1-visible where id=?',(wid,))
-    return redirect('/admin#guests')
+        con.execute('update wishes set visible=1-visible where card_id=%s and id=%s',(g.card_id,wid,))
+    return redirect(g.prefix+'/admin#guests')
 
-@app.post('/admin/invites')
+@app.post('/c/<slug>/admin/invites')
 def create_invites():
-    if not session.get('admin'): abort(403)
     names=[n.strip() for n in request.form['names'].splitlines() if n.strip()]
     side=request.form.get('side','')
     if side not in ('','Nhà trai','Nhà gái'): abort(400)
@@ -185,30 +181,28 @@ def create_invites():
         flash('Mỗi dòng cần một tên dài tối đa 100 ký tự.')
     else:
         with db() as con:
-            con.executemany('insert into invites(code,name,side) values(?,?,?)',
-                            [(secrets.token_urlsafe(18),n,side) for n in names])
+            con.cursor().executemany('insert into invites(card_id,code,name,side) values(%s,%s,%s,%s)',
+                            [(g.card_id,secrets.token_urlsafe(18),n,side) for n in names])
         flash(f'Đã tạo {len(names)} liên kết riêng.')
-    return redirect('/admin#guests')
+    return redirect(g.prefix+'/admin#guests')
 
-@app.post('/admin/invites/<code>/side')
+@app.post('/c/<slug>/admin/invites/<code>/side')
 def change_side(code):
-    if not session.get('admin'): abort(403)
     side=request.form['side']
     if side not in ('','Nhà trai','Nhà gái'): abort(400)
     with db() as con:
-        if not con.execute("update invites set side=?,party='' where code=?",(side,code)).rowcount:
+        if not con.execute("update invites set side=%s,party='' where card_id=%s and code=%s",(side,g.card_id,code)).rowcount:
             abort(404)
     flash('Đã cập nhật bên mời. Liên kết cũ vẫn dùng được.')
-    return redirect('/admin#guests')
+    return redirect(g.prefix+'/admin#guests')
 
 def guest_list():
     with db() as con:
-        return con.execute("select name,seats,message,code,coalesce(nullif(side,''),party) from invites order by rowid desc").fetchall()+con.execute(
-            "select name,seats,message,'',party from guests order by rowid desc").fetchall()
+        return con.execute("select name,seats,message,code,coalesce(nullif(side,''),party) from invites where card_id=%s order by id desc",(g.card_id,)).fetchall()+con.execute(
+            "select name,seats,message,'',party from guests where card_id=%s order by id desc",(g.card_id,)).fetchall()
 
-@app.get('/admin/guests.xlsx')
+@app.get('/c/<slug>/admin/guests.xlsx')
 def export():
-    if not session.get('admin'): abort(403)
     buf=io.BytesIO()
     with xlsxwriter.Workbook(buf,{'strings_to_formulas':False,'strings_to_urls':False}) as book:
         sheet=book.add_worksheet('Khách mời')
@@ -219,23 +213,33 @@ def export():
                         book.add_format({'bold':True,'bg_color':'#EFE8DD'}))
         for i,(name,n,msg,code,side) in enumerate(guest_list(),1):
             status='Chưa trả lời' if n is None else ('Tham dự' if n else 'Vắng mặt')
-            link=(public_url or request.host_url.rstrip('/')) + url_for('home',code=code) if code else ''
+            link=(public_url or request.host_url.rstrip('/')) + g.prefix+'/i/'+code if code else ''
             sheet.write_row(i,0,[name,side,status,n,msg,link])
     buf.seek(0)
     return send_file(buf,download_name='khach-moi.xlsx',as_attachment=True)
 
-@app.get('/media/<filename>')
+@app.get('/c/<slug>/media/<filename>')
 def media(filename):
-    return send_from_directory(data/'media',filename)
+    if not re.fullmatch(r'[a-f0-9]{32}\.[a-z0-9]+',filename): abort(404)
+    path=g.prefix+'/media/'+filename
+    with db() as con:
+        contents=con.execute('select content from site where card_id=%s and id<=%s',(g.card_id,2 if g.owner else 1)).fetchall()
+    def files(s):
+        return [s.get(k) for k in ('cover','bride_pic','groom_pic','music','qr','qr2')]+s.get('photos',[])
+    if not any(path in files(json.loads(row[0])) for row in contents): abort(404)
+    return send_from_directory(media_folder(),filename)
+
+def media_folder():
+    return data/'media'/str(g.card_id)
 
 def upload(file,music=False):
     ext=Path(file.filename).suffix.lower()
     if ext not in (('.mp3','.wav','.m4a','.ogg') if music else ('.jpg','.jpeg','.webp','.png')):
         raise ValueError
-    path=data/'media'/(secrets.token_hex(16)+ext)
-    path.parent.mkdir(exist_ok=True)
+    path=media_folder()/(secrets.token_hex(16)+ext)
+    path.parent.mkdir(parents=True,exist_ok=True)
     file.save(path)
-    return '/media/'+path.name
+    return g.prefix+'/media/'+path.name
 
 @app.errorhandler(413)
 def large(error):
@@ -295,52 +299,39 @@ def read_editor(f, preview=False):
         elif urls: s[key]=urls[0]
     return s
 
-@app.get('/admin/samples/<theme>')
+@app.get('/c/<slug>/admin/samples/<theme>')
 def sample(theme):
     if theme not in themes: abort(404)
-    if not session.get('admin'): return redirect('/admin')
     return render_card({**site(True),'theme':theme}, preview=True), 200, {'Cache-Control':'private, no-store'}
 
-@app.post('/admin/preview')
+@app.post('/c/<slug>/admin/preview')
 def preview():
-    if not session.get('admin'): abort(403)
     try:
         return render_card(read_editor(request.form,True),preview=True,sender=request.form.get('preview_side',''))
     except (ValueError,OverflowError):
         abort(400)
 
-@app.get('/editor')
-def editor():
-    return redirect('/admin')
 
-@app.route('/admin',methods=['GET','POST'])
+@app.route('/c/<slug>/admin',methods=['GET','POST'])
 def admin():
     f=request.form
     if request.method=='POST':
-        if 'logout' in f:
-            session.clear()
-        elif 'password' in f and session.get('admin'):
-            return redirect('/admin', code=303)
-        elif not session.get('admin'):
-            if secrets.compare_digest(f.get('password','').encode(),password.encode()):
-                session['admin']=True
-            else: flash('Mật khẩu chưa đúng.')
-        else:
-            try:
-                s=read_editor(f)
-                draft=f.get('action')=='draft'
-                with db() as con:
-                    con.execute('insert or replace into site values(?,?)',(2 if draft else 1,json.dumps(s)))
-                    if not draft:
-                        con.execute('delete from site where id=2')
-                flash('Đã lưu nháp. Thiệp khách xem vẫn giữ nguyên.' if draft else 'Đã xuất bản thiệp.')
-            except (ValueError,OverflowError):
-                flash('Chưa lưu. Kiểm tra nội dung và định dạng tệp.')
-        return redirect('/admin')
-    if not session.get('admin'): return render_template('admin.html')
+        try:
+            s=read_editor(f)
+            draft=f.get('action')=='draft'
+            with db() as con:
+                con.execute('''insert into site(card_id,id,content) values(%s,%s,%s)
+                               on conflict(card_id,id) do update set content=excluded.content''',
+                            (g.card_id,2 if draft else 1,json.dumps(s)))
+                if not draft:
+                    con.execute('delete from site where card_id=%s and id=2',(g.card_id,))
+            flash('Đã lưu nháp. Thiệp khách xem vẫn giữ nguyên.' if draft else 'Đã xuất bản thiệp.')
+        except (ValueError,OverflowError):
+            flash('Chưa lưu. Kiểm tra nội dung và định dạng tệp.')
+        return redirect(g.prefix+'/admin')
     guests=guest_list()
     with db() as con:
-        wishes=con.execute('select id,name,message,visible from wishes order by id desc').fetchall()
-        assigned=dict(con.execute('select code,side from invites'))
+        wishes=con.execute('select id,name,message,visible from wishes where card_id=%s order by id desc',(g.card_id,)).fetchall()
+        assigned=dict(con.execute('select code,side from invites where card_id=%s',(g.card_id,)))
     return render_template('admin.html',public_url=public_url,assigned=assigned,wishes=wishes,s=site(True),published=site(),guests=guests,themes=themes,
                            total=sum(n or 0 for _,n,*_ in guests))

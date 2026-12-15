@@ -1,19 +1,41 @@
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: wedding
+      POSTGRES_DB: wedding
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run python3 scripts/init.py first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wedding -d wedding -h 127.0.0.1"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
   web:
     build: .
-    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:${PORT:-5050}:8000"
     volumes:
-      - ./data:/app/data
+      - webdata:/app/data
     environment:
-      - ADMIN_PASSWORD
       - PUBLIC_URL
+      - PGHOST=db
+      - PGUSER=wedding
+      - PGDATABASE=wedding
+      - PGPASSWORD=${DB_PASSWORD}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 30s
       start_period: 10s
       start_interval: 2s
       timeout: 5s
       retries: 3
+volumes:
+  pgdata:
+  webdata:

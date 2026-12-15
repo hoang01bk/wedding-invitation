@@ -2,14 +2,10 @@
 <title>Chỉnh sửa thiệp cưới</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/editor.css">
 <link rel="stylesheet" href="/static/paper.css">
 {% from 'paper.html' import stationery %}
-<body class="{{'editor' if s else 'login'}}">
+<body class="editor" data-prefix="{{g.prefix}}">
 {% macro token() %}<input type="hidden" name="token" value="{{session.token}}">{% endmacro %}
-{% macro brand() %}<a href="/" target="_blank" class="brand"><span>♡</span> Thiệp cưới</a>{% endmacro %}
+{% macro brand() %}<a href="/admin" class="brand"><span>♡</span> Thiệp của tôi</a>{% endmacro %}
 {% for msg in get_flashed_messages() %}<div role="status" class="notice">{{msg}}</div>{% endfor %}
-{% if not s %}
-<form method="post">{{brand()}}<h2>Đăng nhập quản trị</h2>{{token()}}
-<label>Mật khẩu<input type="password" name="password" autocomplete="current-password" required></label><button>Đăng nhập</button></form>
-{% else %}
 <div class="bar">
 {{brand()}}
 <button type="button" id="back" aria-label="Quay lại">←</button>
@@ -21,7 +17,7 @@
 <button data-page="guests">Khách mời</button>
 <button form="edit" name="action" value="draft">Lưu nháp</button>
 <button class="dark" form="edit" name="action" value="publish">Xuất bản</button>
-<details><summary aria-label="Tài khoản">•••</summary><form method="post">{{token()}}<button type="button" data-page="guests" onclick="this.closest('details').open=false">Khách mời</button><a href="/" target="_blank">Thiệp hiện tại ↗</a><button name="logout">Đăng xuất</button></form></details>
+<details><summary aria-label="Tài khoản">•••</summary><form action="/logout" method="post">{{token()}}<a href="/admin">Thiệp của tôi</a><button type="button" data-page="guests" onclick="this.closest('details').open=false">Khách mời</button>{% if g.published %}<a href="{{g.prefix}}/" target="_blank">Thiệp hiện tại ↗</a>{% endif %}<button name="logout">Đăng xuất</button></form></details>
 </div></div>
 <main>
 <div class="workspace">
@@ -95,7 +91,7 @@
 <div class="box"><h4>Kiểm tra trước khi xuất bản</h4>
 <button type="button" id="expand">Xem toàn màn hình ↗</button>
 <button type="button" data-page="5" class="dark">Tinh chỉnh →</button></div>
-<a href="/" target="_blank">Mở bản đang hiển thị cho khách ↗</a></div>
+{% if g.published %}<a href="{{g.prefix}}/" target="_blank">Mở bản đang hiển thị cho khách ↗</a>{% else %}Thiệp chưa xuất bản.{% endif %}</div>
 <div class="panel" id="step5" hidden><h2>Tinh chỉnh thiệp</h2><p>Chọn cách mở thiệp, kể câu chuyện của bạn và thêm mã QR.</p>
 <div class="box"><h4>Hiệu ứng</h4><label><input type="checkbox" name="envelope" {{'checked' if s.envelope}}> Chạm để mở thiệp</label><p>Hiện phong bì trước khi khách xem thiệp. Chọn Xem trước để thử hiệu ứng.</p>
 </div>
@@ -119,23 +115,23 @@
 {% macro side_options(current='') %}<select name="side">{% for value,label in [('','Cả hai nhà'),('Nhà gái','Cô dâu · Nhà gái'),('Nhà trai','Chú rể · Nhà trai')] %}<option value="{{value}}" {{'selected' if current==value}}>{{label}}</option>{% endfor %}</select>{% endmacro %}
 <div id="guests" class="panel" hidden><h2>Danh sách khách mời</h2>
 <div class="box"><h4>Thiệp theo bên mời</h4>
-<p>Liên kết dùng nội dung đã xuất bản. Chọn bên mời bên dưới để tạo thiệp có tên riêng.</p>
+<p>{% if not g.published %}Hãy xuất bản để kích hoạt các liên kết. {% endif %}Liên kết dùng nội dung đã xuất bản. Chọn bên mời bên dưới để tạo thiệp có tên riêng.</p>
 {% for slug,label in [('co-dau','Cô dâu · Nhà gái'),('chu-re','Chú rể · Nhà trai')] %}
-<p><a href="/moi/{{slug}}" target="_blank">{{label}} ↗</a> <button type="button" data-copy="/moi/{{slug}}">Sao chép link</button></p>
+<p><a href="{{g.prefix}}/moi/{{slug}}" target="_blank">{{label}} ↗</a> <button type="button" data-copy="{{g.prefix}}/moi/{{slug}}">Sao chép link</button></p>
 {% endfor %}</div>
 {% if wishes %}<h3>Sổ lưu bút</h3>{% for id,author,message,visible in wishes %}
-<form method="post" action="/admin/wishes/{{id}}">{{token()}}<strong>{{author}}</strong><p>{{message}}</p>
+<form method="post" action="{{g.prefix}}/admin/wishes/{{id}}">{{token()}}<strong>{{author}}</strong><p>{{message}}</p>
 <button>{{'Ẩn lời chúc' if visible else 'Duyệt hiển thị'}}</button></form>{% endfor %}{% endif %}
-<form method="post" action="/admin/invites"><input type="hidden" name="token" value="{{session.token}}">
+<form method="post" action="{{g.prefix}}/admin/invites"><input type="hidden" name="token" value="{{session.token}}">
 <label>Mỗi dòng một tên khách hoặc gia đình<textarea rows="4" required name="names" placeholder="Gia đình anh Minh"></textarea></label>
 <label>Bên mời{{side_options()}}</label>
 <button>Tạo liên kết riêng</button></form>
 <p>{{total}} khách tham dự · {{guests|selectattr(1,'none')|list|length}} thiệp chưa trả lời</p>
-<a class="button" href="/admin/guests.xlsx">Tải Excel ↓</a>
+<a class="button" href="{{g.prefix}}/admin/guests.xlsx">Tải Excel ↓</a>
 {% for name,n,msg,code,side in guests %}<article><strong>{{name}}</strong> · {{side or 'Tiệc chung'}} · {{'Chưa trả lời' if n is none else ((n|string+' người') if n else 'Vắng mặt')}}<p>{{msg}}</p>
-{% if code %}<a href="/i/{{code}}" target="_blank">Xem thiệp ↗</a>
-<button type="button" data-copy="/i/{{code}}">Sao chép link</button>
-<details><summary>Đổi bên mời</summary><form class="reassign" method="post" action="/admin/invites/{{code}}/side">{{token()}}{{side_options(assigned[code])}}<button>Lưu bên mời</button></form></details>{% endif %}</article>
+{% if code %}<a href="{{g.prefix}}/i/{{code}}" target="_blank">Xem thiệp ↗</a>
+<button type="button" data-copy="{{g.prefix}}/i/{{code}}">Sao chép link</button>
+<details><summary>Đổi bên mời</summary><form class="reassign" method="post" action="{{g.prefix}}/admin/invites/{{code}}/side">{{token()}}{{side_options(assigned[code])}}<button>Lưu bên mời</button></form></details>{% endif %}</article>
 {% else %}<p>Chưa có khách mời.</p>{% endfor %}</div>
 <script>
 const split=document.querySelector('[name=split]'), second=document.querySelector('#second');
@@ -162,4 +158,4 @@ for(const button of document.querySelectorAll('[data-copy]')){
 </main>
 <button id="collapse" hidden>× Đóng xem trước</button>
 <script src="/static/editor.js"></script>
-{% endif %}</body></html>
+</body></html>

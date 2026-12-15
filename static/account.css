@@ -1,0 +1,29 @@
+h1{font:600 36px Corm;color:#171d2b;text-shadow:none;margin:16px 0 22px}
+main{display:block;max-width:840px;margin:7vh auto;padding:22px}
+.auth main{display:grid;grid-template-columns:40% 1fr;overflow:hidden;background:#fff;padding:0;border-radius:22px;box-shadow:0 16px 60px #151d3012}
+.auth form{width:100%;padding:48px 9%}
+.auth .photo{background:linear-gradient(transparent,#24100a99),url(0.jpg) 68% center/cover;display:grid;align-items:end;text-align:center}
+.photo span{font:44px Vibes;color:#fffcf5;padding:30px 0}
+.auth .dark{display:block;width:100%;margin:26px 0 18px;padding:14px}
+.auth form a:not(.brand),.dashboard .actions a{color:#a52345;font-weight:bold}
+[role=alert]{color:#a52345}
+.dashboard form{max-width:none;margin:0}
+.dashboard .bar{padding:13px 5%}
+.create,.tools{display:flex;align-items:center;gap:10px}
+.create{padding:14px;background:#fff;border-radius:16px}
+.create input[name=title]{margin:0}
+.dashboard article{margin:20px 0;background:#fff;border:1px solid #e5e7ed;padding:24px;max-width:none;border-radius:16px}
+.dashboard h2{font-size:20px}
+.tools{flex-wrap:wrap;margin:18px 0}
+.tools .button{display:inline-block}
+.dashboard details form{position:static;box-shadow:none;width:auto;display:block;padding:6px 0}
+.dashboard summary{display:inline-block}
+@media(max-width:720px){
+ main{margin:12px auto;padding:16px}
+ .auth main{display:block;margin:18px}
+ .auth .photo{height:135px}
+ .auth form{padding:24px}
+ .auth .brand{display:none}
+ .dashboard article{padding:16px}
+ .create{padding:8px}
+}

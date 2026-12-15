@@ -171,7 +171,7 @@ tick()
 {% if s.photos %}<section id="album"><small>Khoảnh khắc của chúng mình</small><h2>Album ảnh</h2><div class="grid">{% for p in s.photos %}<a href="{{p}}" target="_blank"><img src="{{p}}" loading="lazy" alt="Ảnh cưới {{loop.index}}"></a>{% endfor %}</div></section>{% endif %}
 <section id="rsvp">{% if vu %}<h2>Our Memory</h2><p>Hãy xác nhận tham dự để gia đình chúng mình đón tiếp bạn thật chu đáo.</p>{% else %}<h2>Xác nhận tham dự</h2>{% endif %}
 {% for msg in get_flashed_messages(category_filter=['message']) %}<p role="status">{{msg}}</p>{% else %}
-<form method="post" action="/rsvp" {% if preview %}onsubmit="return false"{% endif %}><input type="hidden" name="token" value="{{session.token}}">
+<form method="post" action="{{g.prefix}}/rsvp" {% if preview %}onsubmit="return false"{% endif %}><input type="hidden" name="token" value="{{session.token}}">
 <input type="hidden" name="code" value="{{code}}"><input type="hidden" name="sender" value="{{sender}}">
 <label>Họ và tên<input name="name" value="{{name}}" {{'readonly' if code}} required maxlength="100" pattern=".*\S.*"></label>
 {% if vu %}
@@ -185,7 +185,7 @@ tick()
 {% for msg in get_flashed_messages(category_filter=['wish']) %}<p role="status">{{msg}}</p>{% endfor %}
 {% for author,words in wishes %}<article><strong>{{author}}</strong><p class="note">{{words}}</p></article>{% else %}<p>Hãy là người đầu tiên gửi lời chúc cho chúng mình nhé!</p>{% endfor %}
 <details><summary>Gửi lời chúc</summary>
-<form method="post" action="/wishes" {% if preview %}onsubmit="return false"{% endif %}>
+<form method="post" action="{{g.prefix}}/wishes" {% if preview %}onsubmit="return false"{% endif %}>
 <input type="hidden" name="token" value="{{session.token}}"><input type="hidden" name="code" value="{{code}}"><input type="hidden" name="sender" value="{{sender}}">
 <label>Tên bạn<input name="name" value="{{name}}" {{'readonly' if code}} required maxlength="100"></label>
 <label>Lời chúc<textarea name="message" required maxlength="1000"></textarea></label>

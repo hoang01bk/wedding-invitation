@@ -49,7 +49,7 @@ function update(target){
    }
    if(step()==='4'||target==='intro'||document.body.classList.contains('full')) data.set('full','1')
    try{
-     const response=await fetch('/admin/preview',{method:'POST',body:data})
+     const response=await fetch(document.body.dataset.prefix+'/admin/preview',{method:'POST',body:data})
      if(!response.ok) throw Error(response.status===403?'Phiên đã hết hạn. Hãy đăng nhập lại.':'Kiểm tra thông tin đã nhập')
      const html=await response.text()
      if(version!==generation)return
