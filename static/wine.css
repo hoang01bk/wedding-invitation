@@ -1,0 +1,62 @@
+html{background:#2f0706}
+body.wine{--accent:#560b08;--gold:#be923e;--tint:#f6eee8;max-width:510px;margin:auto;color:var(--accent);background:#fffcf8;container-type:inline-size}
+.wine header{background:linear-gradient(transparent 59%,#1d0705b8 92%),var(--pic) center/cover;min-height:0;aspect-ratio:390/600;padding:0 4% 5%;align-items:end;color:white}
+.wine header a{font:14cqw/1 Vibes}
+.wine h1,.wine time{font:6cqw/1.15 Corm;margin:0 0 1.5cqw}
+.wine #sound{position:fixed;top:calc(16px + env(safe-area-inset-top));right:max(16px,50vw - 239px);bottom:auto;left:auto;background:#150400ac;width:40px;height:40px;border:0}
+#duet{position:relative;overflow:hidden;background:var(--accent);color:#fff7ef;padding:28cqw 0 7cqw;font:5.6cqw/1.28 Corm}
+#duet svg{position:absolute;width:56%;top:0;right:-6%;color:#d7ad6e;opacity:.27}
+#duet hr{height:16cqw;width:1px;border:0;background:currentColor;margin:6cqw auto}
+#duet figure{width:78%;aspect-ratio:4/5;margin:9cqw auto 0;background:linear-gradient(transparent 52%,#2706048a),var(--pic) center/cover;border-radius:8px;display:grid;align-items:end;padding:7cqw 3cqw}
+#duet figcaption{font:13cqw/1.2 Vibes}
+#duet figcaption div{font:6cqw Corm}
+.wine section{padding:10cqw 6%}
+.wine #event{background:linear-gradient(145deg,transparent 36%,#e4d6ca26 36% 56%,transparent 56%),#fffcf8}
+.wine .families{gap:0;flex-wrap:nowrap;font-size:clamp(12px,3.4cqw,16px)}
+.wine .families>div{flex:1;min-width:0;padding:0 2%}
+.wine .families strong{display:block;font:700 6.5cqw Corm;color:#251714;margin-bottom:6px}
+.wine .families>div:not([hidden])+div:not([hidden]){border-left:1px solid var(--accent)}
+.wine h2{font:13cqw/1.2 Vibes;margin:6cqw 0 2cqw}
+.honor{font:italic 7.8cqw Corm;margin:0 0 20px}
+.honor em{color:#aa7410}
+.wine .cards{gap:12cqw}
+.wine #event article{position:relative;background:white;border-radius:0;border:0;padding:9cqw 3% 6cqw;box-shadow:0 8px 35px #630d0012;border-bottom:12px solid #610b0a;margin-bottom:8cqw}
+.wax{position:absolute;top:0;left:50%;transform:translate(-50%,-50%) rotate(-10deg);width:13cqw;height:13cqw;border:4px double #cd9164;color:#f1c691;font:7cqw/1.6 serif;background:radial-gradient(#672014,#a45b35);border-radius:45% 55% 49% 51%}
+.event-photo{width:70%;aspect-ratio:1.05;object-fit:cover;margin:4cqw auto;border-radius:12px}
+.wine #event article:after{content:'';position:absolute;bottom:-6px;left:50%;transform:translate(-50%,50%);width:20cqw;height:12cqw;background:linear-gradient(90deg,#530202,#ad3737,#430000,#972424,#530202);clip-path:polygon(0 0,50% 31%,100% 0,98% 62%,61% 49%,78% 100%,50% 64%,22% 100%,39% 49%,2% 62%)}
+.wine h3{font:bold 6.5cqw Corm;text-transform:uppercase}
+.date-strip{display:flex;align-items:center;justify-content:center;gap:5%;font:bold 13cqw Corm}
+.date-strip span{font:3.5cqw Be;padding:4px;border-block:1px solid;width:30%;text-transform:uppercase}
+.location{margin-top:5cqw;padding:5cqw 2%;border:2px solid;border-radius:6px;font-size:14px}
+.location strong{display:block;font:bold 6cqw Corm;margin:3px 0}
+.month{border:2px solid;border-collapse:collapse;width:100%;table-layout:fixed;background:white;margin:0 auto 9cqw;font:4.3cqw Corm}
+.month caption{font-size:6cqw;margin-bottom:4cqw}
+.month th{background:var(--accent);color:white;height:10cqw}
+.month td{height:9cqw}
+.month mark{display:inline-grid;position:relative;width:100%;background:none;color:var(--accent);font-weight:bold}
+.month mark:after{content:'♡';position:absolute;top:50%;left:50%;transform:translate(-50%,-48%);font:10cqw Arial}
+.wine small{letter-spacing:.14em}
+.wine #countdown{margin:20px 0 0}
+.wine #story{background:#fffaf4;border:12px solid var(--accent)}
+.wine #album{background:var(--accent);color:white}
+.wine #album small{color:#f5c6ad}
+.wine .grid{grid-template-columns:1fr 1fr;gap:6px}
+.wine #rsvp :is(input,textarea,select){border-color:var(--accent);border-radius:18px}
+.wine footer{background:linear-gradient(#33040055,#23010091),var(--pic) center/cover;color:white;font:13cqw Vibes;padding:33cqw 5% 10cqw}
+.wine footer p{font:6cqw Corm}
+.venue-map{margin-top:14px}
+.venue-map summary{cursor:pointer;text-decoration:underline;font-size:14px}
+.venue-map iframe{border:0;width:100%;height:52cqw;margin-top:12px;border-radius:10px}
+.vuquy .toast-icon{font:44px/1 Georgia}
+.vuquy #story{border-width:20px 10px}
+.vuquy #story h2{font:italic 8cqw Corm}
+.vuquy #story p{text-align:left}
+.vuquy .hearts{font-size:27px}
+.vuquy #book{padding-top:0}
+.vuquy #book article{border-left:2px solid;background:#f7efeb}
+.vuquy #book summary{cursor:pointer;border-radius:50px;padding:12px;color:white;background:var(--accent);margin-top:18px}
+.vuquy #book button{width:100%}
+.vuquy #rsvp{padding-bottom:4cqw}
+.vuquy .venue-map iframe{border-radius:16px;border:4px solid #ddd3cc}
+.vuquy #rsvp :is(input,select,textarea){background:transparent}
+.wine #rites{margin-bottom:12cqw}

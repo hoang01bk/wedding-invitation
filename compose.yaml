@@ -1,0 +1,19 @@
+services:
+  web:
+    build: .
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    ports:
+      - "127.0.0.1:${PORT:-5050}:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - ADMIN_PASSWORD
+      - PUBLIC_URL
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=3)"]
+      interval: 30s
+      start_period: 10s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3

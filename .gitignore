@@ -1,0 +1,13 @@
+.venv/
+data/
+__pycache__/
+.env
+.env.*
+!.env.example
+backups/
+*.bundle
+*.tar.gz
+*.sqlite*
+*.db*
+*.pem
+.DS_Store

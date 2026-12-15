@@ -1,0 +1,165 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chỉnh sửa thiệp cưới</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/editor.css">
+<link rel="stylesheet" href="/static/paper.css">
+{% from 'paper.html' import stationery %}
+<body class="{{'editor' if s else 'login'}}">
+{% macro token() %}<input type="hidden" name="token" value="{{session.token}}">{% endmacro %}
+{% macro brand() %}<a href="/" target="_blank" class="brand"><span>♡</span> Thiệp cưới</a>{% endmacro %}
+{% for msg in get_flashed_messages() %}<div role="status" class="notice">{{msg}}</div>{% endfor %}
+{% if not s %}
+<form method="post">{{brand()}}<h2>Đăng nhập quản trị</h2>{{token()}}
+<label>Mật khẩu<input type="password" name="password" autocomplete="current-password" required></label><button>Đăng nhập</button></form>
+{% else %}
+<div class="bar">
+{{brand()}}
+<button type="button" id="back" aria-label="Quay lại">←</button>
+{% set icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M5 19l4-1L21 6l-3-3L6 15z M3 21h18 M15 6l3 3','M3 4h18v16H3z M3 17l5-5 4 4 4-6 5 7 M8 8h1','M2 12Q12 -3 22 12Q12 27 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0'] %}
+{% macro icon(i) %}<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{icons[i]}}"/></svg>{% endmacro %}
+<div class="steps">{% for step in ['Chọn mẫu','Thông tin','Ảnh cưới','Xem trước','Tinh chỉnh'] %}
+<button data-page="{{loop.index}}">{{icon(loop.index0)}}<span>{{loop.index}}. </span>{{step}}</button>{% endfor %}</div>
+<div class="actions"><button id="quick" aria-label="Xem thử toàn màn hình">{{icon(3)}}</button>
+<button data-page="guests">Khách mời</button>
+<button form="edit" name="action" value="draft">Lưu nháp</button>
+<button class="dark" form="edit" name="action" value="publish">Xuất bản</button>
+<details><summary aria-label="Tài khoản">•••</summary><form method="post">{{token()}}<button type="button" data-page="guests" onclick="this.closest('details').open=false">Khách mời</button><a href="/" target="_blank">Thiệp hiện tại ↗</a><button name="logout">Đăng xuất</button></form></details>
+</div></div>
+<main>
+<div class="workspace">
+<form id="edit" method="post" enctype="multipart/form-data">{{token()}}
+<div class="panel" id="step1" hidden>
+<h2>Chọn mẫu thiệp</h2><p>Đổi mẫu bất cứ lúc nào mà vẫn giữ nguyên nội dung.</p>
+<button type="button" id="try">Xem trên điện thoại</button><div class="choices">
+{% for key,title in themes.items() %}<label class="choice {{key}}">
+<input type="radio" name="theme" value="{{key}}" {{'checked' if key==s.theme}}>
+{% if key in paper_themes %}{{stationery(s,key,True)}}{% else %}
+<span style="--pic:url('{{s.cover}}')"><em>Save the date</em><u>{{s.groom}}</u><i>&</i><u>{{s.bride}}</u></span>{% endif %}
+<strong>{{title}}</strong></label>{% endfor %}</div>
+ <button type="button" class="dark" data-page="2">Dùng mẫu này →</button></div>
+<div id="side-preview"><label>Xem thử thiệp theo bên mời<select name="preview_side"><option value="">Thiệp chung · Cả hai nhà</option><option value="co-dau">Cô dâu · Nhà gái</option><option value="chu-re">Chú rể · Nhà trai</option></select></label></div>
+<div class="panel" id="step2">
+<h2>Điền thông tin đám cưới</h2><p>Thiệp tự cập nhật khi bạn nhập. {{'Bạn đang sửa bản nháp.' if s.draft else 'Chọn Xuất bản để cập nhật thiệp cho khách.'}}</p>
+<div class="box">
+<h4>Cô dâu & chú rể</h4>
+<div class="pair">{% for key,title in [('bride','cô dâu'),('groom','chú rể')] %}
+<label>Tên {{title}} <b>*</b><input name="{{key}}" required pattern=".*\S.*" value="{{s[key]}}"></label>{% endfor %}</div>
+{% for key,title in [('bride','nhà gái'),('groom','nhà trai')] %}
+<label>Đại diện {{title}}<textarea rows="3" name="{{key}}_family" placeholder="Mỗi người một dòng">{{s.get(key+'_family','')}}</textarea></label>{% endfor %}
+<div class="pair">{% for key,title in [('bride','cô dâu'),('groom','chú rể')] %}
+<label>SĐT {{title}}<input type="tel" name="{{key}}_phone" placeholder="Không bắt buộc" value="{{s.get(key+'_phone','')}}"></label>{% endfor %}</div>
+<p>Số điện thoại đã nhập sẽ hiển thị công khai trên thiệp.</p></div>
+<div class="box" id="ceremony-info"><h4>Lễ Vu Quy &amp; Lễ Thành Hôn</h4>
+<p>Nhập lịch riêng cho từng lễ theo giờ Việt Nam. Cả hai lễ đều hiện trên thiệp của cô dâu và chú rể.</p>
+{% for key,title,place in [('ritual','Lễ Vu Quy','Tư gia nhà gái'),('wedding','Lễ Thành Hôn','Tư gia nhà trai')] %}
+<fieldset class="ceremony"><legend>{{title}}</legend>
+<div class="pair"><label>Ngày làm lễ<input type="date" name="{{key}}_date" value="{{s.get(key+'_date','')}}"></label>
+<label>Giờ làm lễ<input type="time" name="{{key}}_time" value="{{s.get(key+'_time','')}}"></label></div>
+<label>Nơi làm lễ<input name="{{key}}_place" placeholder="{{place}}" value="{{s.get(key+'_place','')}}"></label>
+<label>Địa chỉ làm lễ<input name="{{key}}_address" value="{{s.get(key+'_address','')}}"></label>
+</fieldset>
+{% endfor %}
+<p>Ảnh bìa, lịch và đếm ngược ưu tiên Lễ Thành Hôn, sau đó là Lễ Vu Quy. Nếu chưa nhập lễ nào, thiệp dùng ngày tiệc.</p>
+<label id="ritual" hidden>Chuyện chúng mình<textarea name="love_story" rows="4">{{s.love_story}}</textarea></label></div>
+<div class="box"><h4>Tiệc mời ăn cỗ</h4>
+<label><input type="checkbox" name="split" {{'checked' if s.second}}> Hai nhà tổ chức tiệc riêng</label>
+<p>Nếu ăn cỗ chung, cả hai bên dùng cùng lịch tiệc. Cả hai bên đều xem được lịch của từng lễ.</p>
+{% for suffix,info in [('',s),('2',s.second)] %}
+<fieldset id="{{'second' if suffix else 'first'}}"><legend>{{'Tiệc nhà gái' if suffix else 'Tiệc chung'}}</legend>
+<label>Ngày đãi tiệc <b>*</b><input type="date" name="date{{suffix}}" required value="{{info.get('date','')}}"></label>
+<div class="pair"><label>Giờ đón khách<input type="time" name="welcome{{suffix}}" value="{{info.get('welcome','')}}"></label>
+<label>Giờ khai tiệc <b>*</b><input type="time" name="time{{suffix}}" required value="{{info.get('time','')}}"></label></div>
+<label>Tên nhà hàng / tư gia <b>*</b><input name="venue{{suffix}}" value="{{info.get('venue','')}}" required></label>
+<label>Địa chỉ tiệc <b>*</b><input name="address{{suffix}}" required value="{{info.get('address','')}}"></label>
+<label>Link Google Maps<input type="url" pattern="https://.+" name="maps{{suffix}}" value="{{info.get('maps','')}}" placeholder="Tự tạo từ địa chỉ nếu để trống"></label>
+</fieldset>
+{% endfor %}
+<label>Lời mời<textarea required rows="5" name="note">{{s.note}}</textarea></label>
+</div>
+<button type="button" data-page="3" class="dark">Tiếp theo · Ảnh cưới →</button></div>
+<div class="panel" id="step3" hidden><h2>Ảnh cưới & âm nhạc</h2><p>Thay ảnh bìa, thêm khoảnh khắc và chọn nhạc nền.</p>
+<div class="box"><h4>Ảnh bìa & album</h4><p>Tối đa 60 MB mỗi lần lưu. Ảnh JPG, PNG hoặc WebP.</p>
+<label>Thay ảnh bìa<img src="{{s.cover}}"><input type="file" name="cover" accept=".jpg,.jpeg,.png,.webp"></label>
+<div id="wine-pics" hidden><h4>Chân dung cô dâu & chú rể</h4>
+<p>Chọn ảnh dọc tỉ lệ 4:5. Nếu để trống, thiệp sẽ dùng ảnh bìa.</p>
+{% for key,title in [('bride_pic','Cô dâu'),('groom_pic','Chú rể')] %}
+<label>{{title}}<img src="{{s.get(key) or s.cover}}"><input type="file" name="{{key}}" accept=".jpg,.jpeg,.png,.webp"></label>
+{% if s.get(key) %}<label><input type="checkbox" name="clear_{{key}}"> Dùng lại ảnh bìa</label>{% endif %}
+{% endfor %}</div>
+<label>Thêm ảnh vào album<input multiple type="file" name="photos" accept=".jpg,.jpeg,.png,.webp"></label>
+<div class="thumbs">{% for p in s.photos %}<label><img src="{{p}}"><input type="checkbox" name="remove" value="{{p}}"> Gỡ ảnh</label>{% endfor %}</div>
+</div>
+<div class="box"><h4>Nhạc nền</h4>{% if s.music %}<audio controls src="{{s.music}}"></audio><label><input type="checkbox" name="silent"> Gỡ nhạc hiện tại</label>{% endif %}
+<label>Chọn nhạc mới<input type="file" name="music" accept=".mp3,.wav,.ogg,.m4a"></label></div>
+<button type="button" data-page="4" class="dark">Xem trước thiệp →</button></div>
+<div class="panel" id="step4" hidden><h2>Xem trước thiệp</h2>
+<p>Cuộn trong khung để xem toàn bộ nội dung. Bản xem trước không ghi nhận phản hồi.</p>
+<div class="box"><h4>Kiểm tra trước khi xuất bản</h4>
+<button type="button" id="expand">Xem toàn màn hình ↗</button>
+<button type="button" data-page="5" class="dark">Tinh chỉnh →</button></div>
+<a href="/" target="_blank">Mở bản đang hiển thị cho khách ↗</a></div>
+<div class="panel" id="step5" hidden><h2>Tinh chỉnh thiệp</h2><p>Chọn cách mở thiệp, kể câu chuyện của bạn và thêm mã QR.</p>
+<div class="box"><h4>Hiệu ứng</h4><label><input type="checkbox" name="envelope" {{'checked' if s.envelope}}> Chạm để mở thiệp</label><p>Hiện phong bì trước khi khách xem thiệp. Chọn Xem trước để thử hiệu ứng.</p>
+</div>
+<div class="box"><h4>Hành trình yêu</h4><p>Các mốc hiển thị theo thứ tự nhập.</p>
+{% macro moment(when='',what='') %}
+<fieldset><label>Thời gian<input name="milestone" value="{{when}}" placeholder="Tháng 5, 2022"></label>
+<label>Kỷ niệm<textarea name="memory" required>{{what}}</textarea></label>
+<button type="button" onclick="this.parentNode.remove()">Gỡ mốc</button></fieldset>
+{% endmacro %}
+<div id="timeline">{% for when,what in s.story %}{{moment(when,what)}}{% endfor %}</div>
+<template id="moment">{{moment()}}</template>
+<button type="button" id="add">+ Thêm cột mốc</button>
+</div>
+<div class="box"><h4>QR mừng cưới</h4><p>Tải ảnh QR từ ứng dụng ngân hàng. Hãy quét thử và kiểm tra người nhận trước khi gửi thiệp.</p>
+{% for key,title in [('qr','Chú rể'),('qr2','Cô dâu')] %}
+<label>{{title}}<input type="file" name="{{key}}" accept=".jpg,.jpeg,.png,.webp"></label>
+{% if s[key] %}<img src="{{s[key]}}"><label><input type="checkbox" name="clear_{{key}}"> Gỡ mã QR</label>{% endif %}
+{% endfor %}
+</div></div>
+</form>
+{% macro side_options(current='') %}<select name="side">{% for value,label in [('','Cả hai nhà'),('Nhà gái','Cô dâu · Nhà gái'),('Nhà trai','Chú rể · Nhà trai')] %}<option value="{{value}}" {{'selected' if current==value}}>{{label}}</option>{% endfor %}</select>{% endmacro %}
+<div id="guests" class="panel" hidden><h2>Danh sách khách mời</h2>
+<div class="box"><h4>Thiệp theo bên mời</h4>
+<p>Liên kết dùng nội dung đã xuất bản. Chọn bên mời bên dưới để tạo thiệp có tên riêng.</p>
+{% for slug,label in [('co-dau','Cô dâu · Nhà gái'),('chu-re','Chú rể · Nhà trai')] %}
+<p><a href="/moi/{{slug}}" target="_blank">{{label}} ↗</a> <button type="button" data-copy="/moi/{{slug}}">Sao chép link</button></p>
+{% endfor %}</div>
+{% if wishes %}<h3>Sổ lưu bút</h3>{% for id,author,message,visible in wishes %}
+<form method="post" action="/admin/wishes/{{id}}">{{token()}}<strong>{{author}}</strong><p>{{message}}</p>
+<button>{{'Ẩn lời chúc' if visible else 'Duyệt hiển thị'}}</button></form>{% endfor %}{% endif %}
+<form method="post" action="/admin/invites"><input type="hidden" name="token" value="{{session.token}}">
+<label>Mỗi dòng một tên khách hoặc gia đình<textarea rows="4" required name="names" placeholder="Gia đình anh Minh"></textarea></label>
+<label>Bên mời{{side_options()}}</label>
+<button>Tạo liên kết riêng</button></form>
+<p>{{total}} khách tham dự · {{guests|selectattr(1,'none')|list|length}} thiệp chưa trả lời</p>
+<a class="button" href="/admin/guests.xlsx">Tải Excel ↓</a>
+{% for name,n,msg,code,side in guests %}<article><strong>{{name}}</strong> · {{side or 'Tiệc chung'}} · {{'Chưa trả lời' if n is none else ((n|string+' người') if n else 'Vắng mặt')}}<p>{{msg}}</p>
+{% if code %}<a href="/i/{{code}}" target="_blank">Xem thiệp ↗</a>
+<button type="button" data-copy="/i/{{code}}">Sao chép link</button>
+<details><summary>Đổi bên mời</summary><form class="reassign" method="post" action="/admin/invites/{{code}}/side">{{token()}}{{side_options(assigned[code])}}<button>Lưu bên mời</button></form></details>{% endif %}</article>
+{% else %}<p>Chưa có khách mời.</p>{% endfor %}</div>
+<script>
+const split=document.querySelector('[name=split]'), second=document.querySelector('#second');
+split.onchange=()=>{second.hidden=second.disabled=!split.checked
+document.querySelector('#first legend').textContent=split.checked?'Tiệc nhà trai':'Tiệc chung' };
+split.onchange();
+document.querySelector('#add').onclick=()=>{
+ const list=document.querySelector('#timeline');
+ list.append(document.querySelector('#moment').content.cloneNode(true));
+ list.lastElementChild.querySelector('input').focus()
+};
+for(const button of document.querySelectorAll('[data-copy]')){
+ button.onclick=async()=>{
+ const link=({{public_url|tojson}} || location.origin)+button.dataset.copy;
+ try{await navigator.clipboard.writeText(link);button.textContent='Đã sao chép'}
+ catch{prompt('Sao chép liên kết',link)}
+ }
+}
+</script>
+
+</div>
+<aside><div class="caption"><span id="live">Xem trực tiếp</span><button id="enlarge" aria-label="Phóng to">⛶</button></div>
+<div class="phone"><iframe id="card" title="Xem trực tiếp thiệp cưới"></iframe></div></aside>
+</main>
+<button id="collapse" hidden>× Đóng xem trước</button>
+<script src="/static/editor.js"></script>
+{% endif %}</body></html>

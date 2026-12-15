@@ -1,0 +1,53 @@
+.ruby{--accent:#921527;--tint:#f8e6d4;--base:#fff7ea;--shade:#620c18;--petal:#d63442;--edge:#9e1026;--leaf:#839158;--stem:#58653e}
+.porcelain{--accent:#345c94;--tint:#deebf9;--base:#f8fbff;--shade:#183c71;--petal:#bcd5f5;--edge:#6898cf;--leaf:#90b1b8;--stem:#598099}
+.meadow{--accent:#696b43;--tint:#ebe7d4;--base:#fcf9ef;--shade:#58543c;--petal:#fffdf5;--edge:#e5c477;--leaf:#b6bc96;--stem:#858963}
+.peony{--accent:#a05568;--tint:#f6e3e2;--base:#fff9f5;--shade:#8c475a;--petal:#ffd9dc;--edge:#de919e;--leaf:#a1ad86;--stem:#7c886b}
+body:is(.ruby,.porcelain,.meadow,.peony){background:var(--base);color:var(--shade)}
+header.stationery{display:grid;grid-template-columns:minmax(0,1fr);padding:0;background:linear-gradient(#fff9,#fff9),var(--tint);min-height:100svh}
+.letter{width:min(100%,max(390px,53svh),570px);container-type:inline-size;color:var(--shade);background:radial-gradient(ellipse at 50% 30%,var(--base) 35%,var(--tint));text-align:center;overflow:hidden;font-weight:400}
+.letter:not(.mini){box-shadow:0 4px 64px #21170818}
+.sheet{display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;padding:7cqw 0 9cqw;min-height:100svh}
+.heading{font:italic 7.4cqw Corm;color:var(--accent);z-index:1}
+.ruby .heading{font:9cqw Vibes}
+.art{width:67cqw;height:80cqw;position:relative;margin:5cqw auto 2cqw;isolation:isolate}
+.art>*{position:absolute}
+.back{inset:9% 0 0;background:var(--shade);clip-path:polygon(0 48%,50% 0,100% 48%,100% 100%,0 100%)}
+.photo{width:68%;height:75%;left:16%;top:0;background:var(--pic) center/cover;border:1.5cqw solid #fff;border-bottom:4cqw solid white;transform:rotate(5deg);box-shadow:0 2cqw 5cqw #331c163f;transition:transform .62s}
+.pocket{inset:52% 0 0;background:linear-gradient(30deg,var(--accent),var(--shade));clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%)}
+.pocket:after{content:'';position:absolute;inset:0;clip-path:polygon(0 100%,50% 36%,100% 100%);background:linear-gradient(150deg,#ffffff40,transparent),var(--accent)}
+.stamp{width:12cqw;aspect-ratio:1;bottom:15%;left:41%;display:grid;place-items:center;background:radial-gradient(#fff2,transparent),var(--shade);color:#ffe0a4;box-shadow:0 1cqw 2cqw #3222;border:1cqw double currentColor;border-radius:50%;font:6cqw serif;transition:.45s}
+.closed .photo{transform:translateY(12%) rotate(-4deg)}
+.letter:not(.closed,.mini) .stamp{transform:rotate(15deg) scale(.85)}
+.branch,.sprig{position:absolute;width:41%;pointer-events:none;filter:drop-shadow(0 1cqw 1cqw #54270619)}
+.branch{left:-8%;top:32%}
+.sprig{right:-8%;top:-6%;transform:rotate(178deg)}
+.couple{display:grid;justify-items:center;font:12cqw/1.15 Vibes;width:91%;margin:5cqw 0 2cqw}
+.couple u{text-decoration:none}
+.couple i{color:var(--accent);font-size:.6em}
+.when{font:4.9cqw Corm;letter-spacing:.12em}
+.greeting{margin:4cqw 6cqw 0;font:4cqw Be}
+.letter .button{display:block;background:var(--accent);border:0;border-radius:44px;color:white;min-height:0;width:auto;margin:5cqw auto 0;padding:13px 25px;font:14px Be}
+.porcelain .couple{font-family:Corm;font-size:10cqw;text-transform:uppercase}
+.porcelain .pocket,.peony .pocket{background:linear-gradient(20deg,var(--base),var(--tint))}
+.porcelain .pocket:after,.peony .pocket:after{background:linear-gradient(var(--base),var(--tint))}
+:is(.porcelain,.peony) .art{filter:drop-shadow(0 2cqw 3cqw #261e391c)}
+.porcelain .branch{transform:rotate(72deg);top:11%}
+.porcelain .sprig{top:34%;transform:rotate(250deg)}
+.meadow .heading{font:3cqw Be;text-transform:uppercase;letter-spacing:.28em}
+.meadow .couple{order:0;font:italic 9cqw Corm}
+.meadow .art{order:1;height:85cqw;width:72cqw}
+.meadow :is(.when,.greeting,.button){order:2}
+.meadow .photo{inset:0;width:100%;height:100%;transform:rotate(3deg);border-bottom-width:8cqw}
+.meadow .photo:before{content:'';position:absolute;top:-5cqw;left:30%;width:40%;height:8cqw;background:#ddc898cc;transform:rotate(-5deg)}
+.meadow .back,.meadow .pocket{display:none}
+.meadow .stamp{left:86%;bottom:3%}
+.meadow .branch{top:48%;width:50%}
+.meadow .sprig{top:19%;width:29%}
+.letter.mini{width:100%;border-radius:9px}
+.mini .sheet{min-height:171cqw;padding:10cqw 0}
+.mini .branch{top:38%}
+.meadow .mini .branch{top:52%}
+.choice input{z-index:2}
+.choice:has(.letter){background:white}
+@media(min-width:600px){.stationery{padding:24px 0}}
+@media(prefers-reduced-motion:reduce){.art>*{transition:none}}

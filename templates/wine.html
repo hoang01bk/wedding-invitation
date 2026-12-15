@@ -1,0 +1,24 @@
+<header id="top" style="--pic:url('{{s.cover}}')">
+<div>
+<a href="#duet">Save our date</a>
+<h1>{{s.bride}} – {{s.groom}}</h1>
+<time>{{d.strftime('%d-%m-%Y')}}</time>
+</div>
+</header>
+<section id="duet">
+<svg viewBox="0 0 200 200" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".8">
+<path d="M208 182Q140 149 135 42M159 134Q95 79 12 97M152 121Q152 78 86 50M116 96Q80 81 74 113Q104 116 116 96M162 142Q93 105 74 158Q112 161 131 132M161 136Q155 96 192 89Q195 118 161 136"/>
+{% for x,y,z in [(79,42,1),(151,39,0.76),(42,93,0.64)] %}
+<g transform="translate({{x}},{{y}}) scale({{z}})">
+{% for r in range(6) %}<path transform="rotate({{r*60}})" d="M0 0C-8 -14 -30 -18 -15 -40Q-9 -49 -2 -43Q9 -54 15 -38Q22 -19 0 0M0 0Q-5 -17 -1 -28"/>{% endfor %}
+<circle r="6"/></g>{% endfor %}
+</svg>
+<p>WHEN TWO HEARTS<br>BEAT AS ONE</p>
+<hr>
+<p>Ngày mình chung đôi,<br>một đời cùng nhau.</p>
+{% for key,role,person in [('bride_pic','Cô Dâu',s.bride),('groom_pic','Chú Rể',s.groom)] %}
+<figure id="{{key}}" style="--pic:url('{{s.get(key) or s.cover}}')">
+<figcaption>{{role}}<div>{{person}}</div></figcaption>
+</figure>
+{% endfor %}
+</section>

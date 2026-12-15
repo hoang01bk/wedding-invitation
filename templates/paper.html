@@ -1,0 +1,30 @@
+{% macro stationery(s,key,mini=False,name='',display_date='') %}
+<div class="letter {{key}} {{'mini' if mini}}" style="--pic:url('{{s.cover}}')">
+<div class="sheet">
+<div class="heading">{{'Lễ thành hôn' if key=='ruby' else 'The wedding of' if key=='meadow' else 'Save the date'}}</div>
+<div class="art" aria-hidden="true">
+<div class="back"></div><div class="photo"></div><div class="pocket"></div>
+<div class="stamp">{{'囍' if key=='ruby' else '♡'}}</div>
+</div>
+<div class="couple"><u>{{s.groom}}</u><i>&</i><u>{{s.bride}}</u></div>
+<div class="when">{{(display_date or s.wedding_date or s.ritual_date or s.date).split('-')|reverse|join(' · ')}}</div>
+{% for pos in ['branch','sprig'] %}
+<svg class="{{pos}}" viewBox="0 0 170 180" fill="none" aria-hidden="true">
+<g stroke="var(--stem)" stroke-width="1.4">
+<path d="M10 169Q20 82 162 19M14 150Q40 89 131 94M36 109Q75 86 66 0"/>
+{% for x,y,r in [(25,133,-49),(46,98,-20),(72,72,-59),(94,57,17),(116,41,-29),(51,105,32),(80,97,11),(51,85,-104)] %}
+<path transform="translate({{x}} {{y}}) rotate({{r}})" d="M0 0Q13 -16 43 -3Q24 11 0 0L37 -3" fill="var(--leaf)"/>
+{% endfor %}</g>
+{% for x,y,size in [(38,66,1),(74,122,0.64),(105,65,0.42)] %}
+<g transform="translate({{x}} {{y}}) scale({{size}})">
+{% for n in range(9) %}<ellipse rx="14" ry="22" cy="-16" transform="rotate({{n*40}})" fill="var(--petal)" stroke="var(--edge)" opacity=".88"/>{% endfor %}
+{% for n in range(7) %}<ellipse rx="9" ry="14" cy="-10" transform="rotate({{n*51}})" fill="var(--edge)" stroke="var(--petal)"/>{% endfor %}
+<circle r="7" fill="#d3a256"/></g>{% endfor %}
+</svg>
+{% endfor %}
+{% if not mini %}
+<div class="greeting">Kính mời <strong>{{name or 'Quý khách'}}</strong></div>
+<a class="button" href="#event">Xem lời mời ↓</a>
+{% endif %}
+</div></div>
+{% endmacro %}

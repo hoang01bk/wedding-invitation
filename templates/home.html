@@ -1,0 +1,198 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{s.groom}} &amp; {{s.bride}} · Thiệp cưới</title><link rel="stylesheet" href="/static/style.css">
+{% if preview %}
+<style>
+html { scrollbar-width: none }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none }
+</style>
+<script>
+// In srcdoc, fragment links otherwise resolve against the parent editor URL.
+if (location.protocol === 'about:') {
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]')
+    if (!link) return
+    event.preventDefault()
+    const target = document.getElementById(link.getAttribute('href').slice(1))
+    if (target) window.scrollTo({
+      top: window.scrollY + target.getBoundingClientRect().top,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    })
+  })
+}
+</script>
+{% endif %}
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="/static/paper.css">
+{% from 'paper.html' import stationery %}
+{% set vu=s.theme=='vuquy' %}
+<body class="{{s.theme}}{{' wine' if vu}}">
+{% set wine=vu or s.theme=='wine' %}
+{% if wine %}<link rel="stylesheet" href="/static/wine.css">{% endif %}
+{% set paper=s.theme in paper_themes %}
+{% if s.envelope and (not preview or request.method=='GET' or request.form.get('full')) %}
+<dialog id="intro" style="--photo:url('{{s.cover}}')">
+<button id="openCard"><span class="paper"><span class="flap"></span><span class="seal">♥</span></span>
+<small>Kính mời</small><strong>{{name or 'Quý khách'}}</strong>
+<span class="outline">Chạm để mở thiệp</span></button></dialog>
+<script>
+const intro=document.getElementById('intro');
+if(!location.hash) intro.showModal();
+function showCover(){
+ window.scrollTo({top:0,left:0,behavior:'instant'});
+}
+intro.addEventListener('close',()=>{
+ document.querySelector('.letter')?.classList.remove('closed');
+ showCover();
+});
+document.getElementById('openCard').onclick=()=>{
+ if(intro.classList.contains('opening'))return;
+ showCover();
+ intro.classList.add('opening');
+ setTimeout(()=>intro.close(),matchMedia('(prefers-reduced-motion: reduce)').matches?0:750)
+}
+</script>
+{% endif %}
+{% if wine %}
+{% include 'wine.html' %}
+{% elif paper %}
+<header id="top" class="stationery">
+{{stationery(s,s.theme,False,name,d.strftime('%Y-%m-%d'))}}
+</header>
+<script>
+if(document.querySelector('#intro[open]'))document.querySelector('.letter').classList.add('closed')
+</script>
+{% else %}
+<header id="top" style="--photo:url('{{s.cover}}')">
+<nav><a class="logo" href="#top">{{s.groom.split()[-1][0]}} <i>&</i> {{s.bride.split()[-1][0]}}</a>
+<div><a href="#top">Trang chủ</a><a href="#event">Lễ cưới</a>{% if s.photos %}<a href="#album">Album ảnh</a>{% endif %}</div>
+<a class="outline" href="#rsvp">Xác nhận tham dự</a></nav>
+{% if s.theme in ('arch','press') %}<div class="portrait"></div>{% endif %}
+<div class="main">
+<div class="eyebrow">Save the date</div>
+<h1>{{s.groom}} <i>&</i> {{s.bride}}</h1>
+<div class="date">{{d.strftime('%d')}} <b>·</b> {{d.strftime('%m')}} <b>·</b> {{d.year}}</div>
+<p>{{main.venue}} &nbsp; | &nbsp; {{ritual.title if ritual else 'Khai tiệc'}} {{d.strftime('%H:%M')}}</p>
+</div>
+<a class="scroll" href="#event">Khám phá thiệp<span></span></a>
+</header>
+{% endif %}
+{% if s.music %}<audio src="{{s.music}}" loop preload="none"></audio>
+<button id="sound" aria-label="Bật nhạc" title="Bật nhạc"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg></button>
+<script>
+const music=document.querySelector('audio'),btn=document.querySelector('#sound'),icon=btn.innerHTML;
+btn.onclick=async()=>{
+ try{if(music.paused)await music.play();else music.pause()}
+ catch{alert('Không phát được nhạc. Vui lòng kiểm tra tệp âm thanh.');return}
+ btn.title=btn.ariaLabel=music.paused?'Bật nhạc':'Tạm dừng nhạc';
+ btn.innerHTML=music.paused?icon:'❚❚'
+}
+</script>{% endif %}
+<section id="event">
+{% if not wine %}<small>Trân trọng kính mời</small><h2>{{name or 'Quý khách'}}</h2>{% endif %}
+<div class="families">{% for role,title in [('bride','Nhà gái'),('groom','Nhà trai')] %}
+{% if preview or s.get(role+'_family') or s.get(role+'_phone') %}<div data-family="{{role}}" {% if not (s.get(role+'_family') or s.get(role+'_phone')) %}hidden{% endif %}><strong>{{title}}</strong><p class="note">{{s.get(role+'_family','')}}</p>
+{% if s.get(role+'_phone') %}<a href="tel:{{s[role+'_phone']|urlencode}}">{{s[role+'_phone']}}</a>{% endif %}</div>{% endif %}
+{% endfor %}</div>
+{% if wine %}<h2>Thiệp Mời</h2><div class="honor">Trân trọng kính mời<br><em>{{name or 'Quý khách'}}</em></div>{% endif %}
+<p class="note">{{s.note}}</p><hr>
+{% macro event_card(e,title,photo,rite_key='') %}
+<article class="event-card"{% if rite_key %} id="rite-{{rite_key}}"{% endif %}>
+{% if wine %}
+<div class="wax">囍</div><strong> SAVE THE DATE </strong>
+<img class="event-photo" loading="lazy" src="{{photo}}" alt="">
+{% if vu %}<div class="toast-icon">♡</div>{% endif %}
+{% endif %}
+<h3>{{title}}</h3>
+{% if e %}
+{% if not wine %}<strong>{{e.day}}, {{e.start.strftime('%d/%m/%Y')}}</strong>{% endif %}
+{% if e.welcome %}<div>Đón khách lúc {{e.welcome}}</div>{% endif %}
+{% set clock=('Làm lễ lúc ' if rite_key else 'Khai tiệc lúc ') ~ e.start.strftime('%H:%M') %}
+{% if wine %}
+<strong>{{clock}}</strong>
+<div class="date-strip" role="group" aria-label="{{e.day}}, {{e.start.strftime('%d/%m/%Y')}}"><span>{{e.day}}</span>{{e.start.day}}<span>{{e.start.strftime('%m · %Y')}}</span></div>
+<div class="location">Địa điểm tổ chức<strong>{{e.venue}}</strong>{{e.address}}</div>
+{% else %}
+<div>{{clock}}</div>
+<p>{{e.venue}}<br>{{e.address}}</p>
+{% endif %}
+{% if e.address or e.maps %}
+{% if wine %}<details class="venue-map" {{'open' if vu}}><summary>Xem bản đồ tại đây</summary>
+<iframe title="Bản đồ {{e.venue}}" loading="lazy" referrerpolicy="no-referrer" data-src="https://maps.google.com/maps?q={{(e.venue+' '+e.address)|urlencode}}&amp;output=embed"></iframe>
+</details>{% endif %}
+<a class="button" target="_blank" rel="noopener" href="{% if e.maps %}{{e.maps}}{% else %}https://www.google.com/maps/search/?api=1&query={{(e.venue+' '+e.address)|urlencode}}{% endif %}">{{'Chỉ đường' if wine else 'Xem bản đồ'}} ↗</a>
+{% endif %}
+<a class="calendar" target="_blank" rel="noopener" href="{{e.calendar}}">+ Thêm vào Google Calendar</a>
+{% else %}
+<p>Thời gian và địa điểm sẽ được thông báo sau.</p>
+{% endif %}
+</article>
+{% endmacro %}
+<div id="rites" class="cards">
+{{event_card(rites.ritual,'Lễ Vu Quy',s.bride_pic or s.cover,'ritual')}}
+{{event_card(rites.wedding,'Lễ Thành Hôn',s.groom_pic or s.cover,'wedding')}}
+</div>
+{% if not wine %}
+<div id="countdown" data-start="{{d.isoformat()}}+07:00"></div>
+{% endif %}
+<div class="cards">
+{% for e in events %}{{event_card(e,e.title,s.photos[0] if s.photos else s.cover)}}{% endfor %}
+</div>
+{% if wine %}
+<h2>Save the date</h2>
+<table class="month"><caption>Tháng {{d.month}} / {{d.year}}</caption>
+<thead><tr>{% for label in ['T2','T3','T4','T5','T6','T7','CN'] %}<th>{{label}}</th>{% endfor %}</tr></thead>
+<tbody>{% for week in month %}<tr>{% for n in week %}<td>{% if n==d.day %}<mark>{{n}}</mark>{% else %}{{n or ''}}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+<small>{{'Đếm ngược đến ' ~ ritual.title if ritual else 'Đếm ngược đến giờ khai tiệc'}}</small>
+<div id="countdown" data-start="{{d.isoformat()}}+07:00"></div>
+{% endif %}</section>
+<script>
+document.querySelectorAll('.venue-map').forEach(box=>{
+ box.ontoggle=()=>{
+   const map=box.querySelector('iframe')
+   if(box.open&&!map.hasAttribute('src'))map.src=map.dataset.src
+ }
+ if(box.open)box.ontoggle()
+})
+const timer=document.getElementById('countdown');
+function tick(){
+ const t=Math.floor((Date.parse(timer.dataset.start)-Date.now())/1000);
+ if(t<=0){timer.textContent='Ngày vui đã đến';return}
+ timer.innerHTML=[86400,3600,60,1].map((unit,i)=>
+ '<div>'+String(Math.floor(t/unit)%[Infinity,24,60,60][i]).padStart(2,'0')+'<small>'+['Ngày','Giờ','Phút','Giây'][i]+'</small></div>').join('');
+ setTimeout(tick,1000)
+}
+tick()
+</script>
+{% if vu and (s.love_story or s.story) %}<section id="story"><div class="hearts">♥ ♡ ♥</div><h2>Chuyện chúng mình</h2>
+<p class="note">{{s.love_story}}</p>
+{% for when,what in s.story %}<article><strong>{{when}}</strong><p class="note">{{what}}</p></article>{% endfor %}</section>
+{% elif s.story %}<section id="story"><small>Chuyện chúng mình</small><h2>Hành trình yêu</h2>
+{% for when,what in s.story %}<article><strong>{{when}}</strong><p class="note">{{what}}</p></article>{% endfor %}</section>{% endif %}
+{% if s.photos %}<section id="album"><small>Khoảnh khắc của chúng mình</small><h2>Album ảnh</h2><div class="grid">{% for p in s.photos %}<a href="{{p}}" target="_blank"><img src="{{p}}" loading="lazy" alt="Ảnh cưới {{loop.index}}"></a>{% endfor %}</div></section>{% endif %}
+<section id="rsvp">{% if vu %}<h2>Our Memory</h2><p>Hãy xác nhận tham dự để gia đình chúng mình đón tiếp bạn thật chu đáo.</p>{% else %}<h2>Xác nhận tham dự</h2>{% endif %}
+{% for msg in get_flashed_messages(category_filter=['message']) %}<p role="status">{{msg}}</p>{% else %}
+<form method="post" action="/rsvp" {% if preview %}onsubmit="return false"{% endif %}><input type="hidden" name="token" value="{{session.token}}">
+<input type="hidden" name="code" value="{{code}}"><input type="hidden" name="sender" value="{{sender}}">
+<label>Họ và tên<input name="name" value="{{name}}" {{'readonly' if code}} required maxlength="100" pattern=".*\S.*"></label>
+{% if vu %}
+<label>Bạn sẽ đến chứ?<select name="attend" onchange="this.form.seats.parentElement.hidden=this.value==='no'"><option value="yes">Mình sẽ đến</option><option value="no">Mình không thể đến</option></select></label>
+<label>Số người tham dự<select name="seats">{% for n in range(1,11) %}<option value="{{n}}">{{n}} người</option>{% endfor %}</select></label>
+{% if not side %}<label>Bạn là khách mời của ai?<select name="party" required><option value="">Chọn bên mời</option><option value="Nhà gái">Cô dâu</option><option value="Nhà trai">Chú rể</option></select></label>{% endif %}
+{% else %}<label>Bạn sẽ đến chung vui chứ?<select name="seats"><option value="0">Rất tiếc, mình không thể đến</option>{% for n in range(1,11) %}<option value="{{n}}" {{'selected' if n==1}}>Có, {{n}} người</option>{% endfor %}</select></label>
+{% endif %}
+<label>{{'Lời nhắn riêng (tùy chọn)' if vu else 'Lời chúc (tùy chọn)'}}<textarea name="message" maxlength="1000"></textarea></label>{% if preview %}<button disabled>Bản xem trước · Không gửi phản hồi</button>{% else %}<button>Gửi phản hồi</button>{% endif %}</form>{% endfor %}</section>
+{% if vu %}<section id="book"><h2>Sổ lưu bút</h2>
+{% for msg in get_flashed_messages(category_filter=['wish']) %}<p role="status">{{msg}}</p>{% endfor %}
+{% for author,words in wishes %}<article><strong>{{author}}</strong><p class="note">{{words}}</p></article>{% else %}<p>Hãy là người đầu tiên gửi lời chúc cho chúng mình nhé!</p>{% endfor %}
+<details><summary>Gửi lời chúc</summary>
+<form method="post" action="/wishes" {% if preview %}onsubmit="return false"{% endif %}>
+<input type="hidden" name="token" value="{{session.token}}"><input type="hidden" name="code" value="{{code}}"><input type="hidden" name="sender" value="{{sender}}">
+<label>Tên bạn<input name="name" value="{{name}}" {{'readonly' if code}} required maxlength="100"></label>
+<label>Lời chúc<textarea name="message" required maxlength="1000"></textarea></label>
+<p>Tên và lời chúc sẽ hiển thị công khai sau khi được duyệt.</p>
+<button {{'disabled' if preview}}>Gửi vào sổ lưu bút</button></form></details></section>{% endif %}
+{% if s.qr or s.qr2 %}<section id="gifts"><small>Gửi yêu thương</small><h2>Mừng cưới</h2>
+<div class="cards">{% for qr,person in [(s.qr,s.groom),(s.qr2,s.bride)] if qr %}
+<article><strong>{{person}}</strong><a href="{{qr}}" target="_blank"><img src="{{qr}}" alt="Mã QR mừng cưới {{person}}"></a></article>
+{% endfor %}</div></section>{% endif %}
+{% if wine %}<footer style="--pic:url('{{s.photos[-1] if s.photos else s.cover}}')">Cảm ơn bạn!<p>{{s.bride}} & {{s.groom}}</p></footer>{% else %}<footer>{{s.groom}} & {{s.bride}}</footer>{% endif %}
