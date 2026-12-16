@@ -5,6 +5,8 @@ import io, xlsxwriter
 import re, calendar
 import json, secrets, datetime, os
 from pathlib import Path
+from functools import lru_cache
+from PIL import Image
 
 app = Flask(__name__)
 from storage import data, db, secret, initialize
@@ -128,6 +130,32 @@ def share_origin():
     return scheme+'://'+request.host
 
 
+@lru_cache(maxsize=128)
+def image_properties(path,modified,size):
+    try:
+        with Image.open(path) as img:
+            return dict(width=img.width,height=img.height,mime=Image.MIME.get(img.format,''))
+    except (OSError,ValueError,Image.DecompressionBombError):
+        return {}
+
+def cover_properties(cover):
+    if cover.startswith('/static/'):
+        folder=Path(app.static_folder)
+        name=cover[len('/static/'):]
+    elif cover.startswith(g.prefix+'/media/'):
+        folder=media_folder()
+        name=cover[len(g.prefix+'/media/'):]
+    else:
+        return {}
+    try:
+        path=(folder/name).resolve()
+        if not path.is_relative_to(folder.resolve()) or not path.is_file():return {}
+        stats=path.stat()
+        return image_properties(str(path),stats.st_mtime_ns,stats.st_size)
+    except OSError:
+        return {}
+
+
 def render_card(s,code='',preview=False,sender=''):
     name,side=invitation(code)
     side=side or senders.get(sender,'')
@@ -151,7 +179,7 @@ def render_card(s,code='',preview=False,sender=''):
     cover=s['cover'] if s.get('cover','').startswith('/') and not s['cover'].startswith('//') else '/static/0.jpg'
     sharing=dict(title=f"Thiệp cưới {s['groom']} & {s['bride']}",
                  description=' '.join(s['note'].split())[:260],
-                 url=origin+request.path,image=origin+cover)
+                 url=origin+request.path,image=origin+cover,properties=cover_properties(cover))
     return render_template('home.html',sharing=sharing,schedule=schedule,ritual=ritual,sender=sender,wishes=wishes,side=side,month=month,s=s,d=main['start'],main=main,name=name,code=code,preview=preview)
 
 def return_card(code):
