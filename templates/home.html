@@ -1,5 +1,21 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>{{s.groom}} &amp; {{s.bride}} · Thiệp cưới</title><link rel="stylesheet" href="/static/style.css">
+<!doctype html><html lang="vi" prefix="og: https://ogp.me/ns#"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{sharing.title}}</title>
+<meta name="description" content="{{sharing.description}}">
+{% if preview %}<meta name="robots" content="noindex, nofollow">
+{% else %}
+<link rel="canonical" href="{{sharing.url}}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="{{sharing.title}}">
+<meta property="og:description" content="{{sharing.description}}">
+<meta property="og:url" content="{{sharing.url}}">
+<meta property="og:image" content="{{sharing.image}}">
+<meta property="og:image:alt" content="{{sharing.title}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{sharing.title}}">
+<meta name="twitter:description" content="{{sharing.description}}">
+<meta name="twitter:image" content="{{sharing.image}}">
+{% endif %}<link rel="stylesheet" href="/static/style.css">
 {% if preview %}
 <style>
 html { scrollbar-width: none }
@@ -24,8 +40,12 @@ if (location.protocol === 'about:') {
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="/static/paper.css">
 {% from 'paper.html' import stationery %}
+{% set floral=s.theme=='floral' %}
+{% set fx=s.effects %}
+<link rel="stylesheet" href="/static/effects.css">
 {% set vu=s.theme=='vuquy' %}
-<body class="{{s.theme}}{{' wine' if vu}}">
+</head><body class="{{s.theme}}{{' wine' if vu}}" data-effects="{{fx|tojson|forceescape}}" data-live="{{'true' if preview and request.method=='POST' and not request.form.get('full') else 'false'}}">
+{% if floral %}<link rel="stylesheet" href="/static/floral.css">{% endif %}
 {% set wine=vu or s.theme=='wine' %}
 {% if wine %}<link rel="stylesheet" href="/static/wine.css">{% endif %}
 {% set paper=s.theme in paper_themes %}
@@ -52,7 +72,9 @@ document.getElementById('openCard').onclick=()=>{
 }
 </script>
 {% endif %}
-{% if wine %}
+{% if floral %}
+{% include 'floral.html' %}
+{% elif wine %}
 {% include 'wine.html' %}
 {% elif paper %}
 <header id="top" class="stationery">
@@ -76,41 +98,57 @@ if(document.querySelector('#intro[open]'))document.querySelector('.letter').clas
 <a class="scroll" href="#event">Khám phá thiệp<span></span></a>
 </header>
 {% endif %}
-{% if s.music %}<audio src="{{s.music}}" loop preload="none"></audio>
-<button id="sound" aria-label="Bật nhạc" title="Bật nhạc"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg></button>
-<script>
-const music=document.querySelector('audio'),btn=document.querySelector('#sound'),icon=btn.innerHTML;
-btn.onclick=async()=>{
- try{if(music.paused)await music.play();else music.pause()}
- catch{alert('Không phát được nhạc. Vui lòng kiểm tra tệp âm thanh.');return}
- btn.title=btn.ariaLabel=music.paused?'Bật nhạc':'Tạm dừng nhạc';
- btn.innerHTML=music.paused?icon:'❚❚'
-}
-</script>{% endif %}
+{% if s.music %}<audio id="wedding-music" src="{{s.music}}" loop preload="none"></audio>{% endif %}
 <section id="event">
+{% if floral %}
+<div class="invitation-panel">
+<div class="twig" aria-hidden="true">❧</div>
+<small>Trân trọng kính mời</small>
+<h2>{{name or 'Quý khách'}}</h2>
+<p class="note invitation-note">{{s.note}}</p>
+<div class="diamond" aria-hidden="true">◇</div>
+<div class="families">{% for role,title in [('groom','Nhà trai'),('bride','Nhà gái')] %}
+{% if preview or s.get(role+'_family') or s.get(role+'_phone') %}
+<div data-family="{{role}}" {% if not(s.get(role+'_family') or s.get(role+'_phone')) %}hidden{% endif %}>
+<strong>{{title}}</strong><p class="note">{{s.get(role+'_family','')}}</p>
+{% if s.get(role+'_phone') %}<a href="tel:{{s[role+'_phone']|urlencode}}">{{s[role+'_phone']}}</a>{% endif %}</div>{% endif %}
+{% endfor %}</div>
+<div class="floral-names"><span>{{s.get('family_heading','Lễ thành hôn của hai con chúng tôi')}}</span>
+<strong>{{s.groom}}<i>&amp;</i>{{s.bride}}</strong></div>
+<div class="monogram">{{s.groom.split()[-1][0]}}{{s.bride.split()[-1][0]}}</div>
+</div>
+<h2 class="agenda-heading">{{s.get('schedule_heading') or 'Lịch trình'}}</h2>
+<div class="diamond" aria-hidden="true">◇</div>
+{% else %}
+
 {% if not wine %}<small>Trân trọng kính mời</small><h2>{{name or 'Quý khách'}}</h2>{% endif %}
 <div class="families">{% for role,title in [('bride','Nhà gái'),('groom','Nhà trai')] %}
 {% if preview or s.get(role+'_family') or s.get(role+'_phone') %}<div data-family="{{role}}" {% if not (s.get(role+'_family') or s.get(role+'_phone')) %}hidden{% endif %}><strong>{{title}}</strong><p class="note">{{s.get(role+'_family','')}}</p>
 {% if s.get(role+'_phone') %}<a href="tel:{{s[role+'_phone']|urlencode}}">{{s[role+'_phone']}}</a>{% endif %}</div>{% endif %}
 {% endfor %}</div>
 {% if wine %}<h2>Thiệp Mời</h2><div class="honor">Trân trọng kính mời<br><em>{{name or 'Quý khách'}}</em></div>{% endif %}
+{% if floral %}<div class="floral-names"><span>Lễ thành hôn của hai con chúng tôi</span><strong>{{s.groom}}<i>&</i>{{s.bride}}</strong></div>{% endif %}
 <p class="note">{{s.note}}</p><hr>
+{% endif %}
 {% macro event_card(e,title,photo,rite_key='') %}
 <article class="event-card"{% if rite_key %} id="rite-{{rite_key}}"{% endif %}>
-{% if wine %}
-<div class="wax">囍</div><strong> SAVE THE DATE </strong>
-<img class="event-photo" loading="lazy" src="{{photo}}" alt="">
+{% if wine or floral %}
+{% if wine %}<div class="wax">囍</div><strong> SAVE THE DATE </strong>
+<img class="event-photo" loading="lazy" src="{{photo}}" alt="">{% endif %}
 {% if vu %}<div class="toast-icon">♡</div>{% endif %}
 {% endif %}
 <h3>{{title}}</h3>
-{% if e %}
-{% if not wine %}<strong>{{e.day}}, {{e.start.strftime('%d/%m/%Y')}}</strong>{% endif %}
-{% if e.welcome %}<div>Đón khách lúc {{e.welcome}}</div>{% endif %}
-{% set clock=('Làm lễ lúc ' if rite_key else 'Khai tiệc lúc ') ~ e.start.strftime('%H:%M') %}
-{% if wine %}
-<strong>{{clock}}</strong>
-<div class="date-strip" role="group" aria-label="{{e.day}}, {{e.start.strftime('%d/%m/%Y')}}"><span>{{e.day}}</span>{{e.start.day}}<span>{{e.start.strftime('%m · %Y')}}</span></div>
-<div class="location">Địa điểm tổ chức<strong>{{e.venue}}</strong>{{e.address}}</div>
+{% if e and e.start %}
+{% if not wine and not floral %}<strong>{{e.day}}, {{e.start.strftime('%d/%m/%Y')}}</strong>{% endif %}
+{% if e.welcome and not floral %}<div>Đón khách lúc {{e.welcome}}</div>{% endif %}
+{% set clock=('Khai tiệc lúc ' if e.kind=='reception' else 'Làm lễ lúc ') ~ e.start.strftime('%H:%M') %}
+{% if wine or floral %}
+{% if floral %}<strong class="agenda-time">{{e.start.strftime('%H:%M')}}</strong>{% if e.welcome %}<p>Đón khách lúc {{e.welcome}}</p>{% endif %}
+{% else %}<strong>{{clock}}</strong>{% endif %}
+{% if floral %}<div class="agenda-date">{{e.day}}, {{e.start.strftime('%d.%m.%Y')}}</div>
+{% if e.lunar %}<p class="agenda-lunar">{{e.lunar}}</p>{% endif %}
+{% else %}<div class="date-strip" role="group" aria-label="{{e.day}}, {{e.start.strftime('%d/%m/%Y')}}"><span>{{e.day}}</span>{{e.start.day}}<span>{{e.start.strftime('%m · %Y')}}</span></div>{% endif %}
+<div class="location">{% if not floral %}Địa điểm tổ chức{% endif %}<strong>{{e.venue}}</strong>{{e.address}}</div>
 {% else %}
 <div>{{clock}}</div>
 <p>{{e.venue}}<br>{{e.address}}</p>
@@ -119,25 +157,26 @@ btn.onclick=async()=>{
 {% if wine %}<details class="venue-map" {{'open' if vu}}><summary>Xem bản đồ tại đây</summary>
 <iframe title="Bản đồ {{e.venue}}" loading="lazy" referrerpolicy="no-referrer" data-src="https://maps.google.com/maps?q={{(e.venue+' '+e.address)|urlencode}}&amp;output=embed"></iframe>
 </details>{% endif %}
-<a class="button" target="_blank" rel="noopener" href="{% if e.maps %}{{e.maps}}{% else %}https://www.google.com/maps/search/?api=1&query={{(e.venue+' '+e.address)|urlencode}}{% endif %}">{{'Chỉ đường' if wine else 'Xem bản đồ'}} ↗</a>
 {% endif %}
-<a class="calendar" target="_blank" rel="noopener" href="{{e.calendar}}">+ Thêm vào Google Calendar</a>
+{% if floral %}<div class="event-actions">{% endif %}
+{% if e.address or e.maps %}
+<a class="button" target="_blank" rel="noopener" href="{% if e.maps %}{{e.maps}}{% else %}https://www.google.com/maps/search/?api=1&query={{(e.venue+' '+e.address)|urlencode}}{% endif %}">{{'Chỉ đường' if wine or floral else 'Xem bản đồ'}}</a>
+{% endif %}
+<a class="calendar" target="_blank" rel="noopener" href="{{e.calendar}}">{{'Lưu lịch' if floral else '+ Thêm vào Google Calendar'}}</a>
+{% if floral %}</div>{% endif %}
 {% else %}
 <p>Thời gian và địa điểm sẽ được thông báo sau.</p>
 {% endif %}
 </article>
 {% endmacro %}
-<div id="rites" class="cards">
-{{event_card(rites.ritual,'Lễ Vu Quy',s.bride_pic or s.cover,'ritual')}}
-{{event_card(rites.wedding,'Lễ Thành Hôn',s.groom_pic or s.cover,'wedding')}}
-</div>
-{% if not wine %}
+<div id="rites" class="cards schedule-cards">
+{% for e in schedule %}{{event_card(e,e.title,s.cover,e.key)}}{% else %}
+<p>Gia đình sẽ thông báo lịch trình sau.</p>
+{% endfor %}</div>
+{% if not wine and not floral %}
 <div id="countdown" data-start="{{d.isoformat()}}+07:00"></div>
 {% endif %}
-<div class="cards">
-{% for e in events %}{{event_card(e,e.title,s.photos[0] if s.photos else s.cover)}}{% endfor %}
-</div>
-{% if wine %}
+{% if wine or floral %}
 <h2>Save the date</h2>
 <table class="month"><caption>Tháng {{d.month}} / {{d.year}}</caption>
 <thead><tr>{% for label in ['T2','T3','T4','T5','T6','T7','CN'] %}<th>{{label}}</th>{% endfor %}</tr></thead>
@@ -163,12 +202,13 @@ function tick(){
 }
 tick()
 </script>
-{% if vu and (s.love_story or s.story) %}<section id="story"><div class="hearts">♥ ♡ ♥</div><h2>Chuyện chúng mình</h2>
+{% if (vu or floral) and (s.love_story or s.story) %}<section id="story"><div class="hearts">♥ ♡ ♥</div><h2>Chuyện chúng mình</h2>
 <p class="note">{{s.love_story}}</p>
 {% for when,what in s.story %}<article><strong>{{when}}</strong><p class="note">{{what}}</p></article>{% endfor %}</section>
 {% elif s.story %}<section id="story"><small>Chuyện chúng mình</small><h2>Hành trình yêu</h2>
 {% for when,what in s.story %}<article><strong>{{when}}</strong><p class="note">{{what}}</p></article>{% endfor %}</section>{% endif %}
-{% if s.photos %}<section id="album"><small>Khoảnh khắc của chúng mình</small><h2>Album ảnh</h2><div class="grid">{% for p in s.photos %}<a href="{{p}}" target="_blank"><img src="{{p}}" loading="lazy" alt="Ảnh cưới {{loop.index}}"></a>{% endfor %}</div></section>{% endif %}
+{% if s.photos %}<section id="album" data-layout="{{'stack' if s.get('album_layout','auto')=='stack' or (s.get('album_layout','auto')=='auto' and floral) else 'grid'}}">
+{% if floral %}<h2 class="album-heading">Album ảnh cưới</h2><div class="diamond" aria-hidden="true">◇</div>{% else %}<small>Khoảnh khắc của chúng mình</small><h2>Album ảnh</h2>{% endif %}<div class="grid">{% for p in s.photos %}<a href="{{p}}" target="_blank"><img src="{{p}}" loading="lazy" alt="Ảnh cưới {{loop.index}}"></a>{% endfor %}</div></section>{% endif %}
 <section id="rsvp">{% if vu %}<h2>Our Memory</h2><p>Hãy xác nhận tham dự để gia đình chúng mình đón tiếp bạn thật chu đáo.</p>{% else %}<h2>Xác nhận tham dự</h2>{% endif %}
 {% for msg in get_flashed_messages(category_filter=['message']) %}<p role="status">{{msg}}</p>{% else %}
 <form method="post" action="{{g.prefix}}/rsvp" {% if preview %}onsubmit="return false"{% endif %}><input type="hidden" name="token" value="{{session.token}}">
@@ -191,8 +231,12 @@ tick()
 <label>Lời chúc<textarea name="message" required maxlength="1000"></textarea></label>
 <p>Tên và lời chúc sẽ hiển thị công khai sau khi được duyệt.</p>
 <button {{'disabled' if preview}}>Gửi vào sổ lưu bút</button></form></details></section>{% endif %}
-{% if s.qr or s.qr2 %}<section id="gifts"><small>Gửi yêu thương</small><h2>Mừng cưới</h2>
-<div class="cards">{% for qr,person in [(s.qr,s.groom),(s.qr2,s.bride)] if qr %}
-<article><strong>{{person}}</strong><a href="{{qr}}" target="_blank"><img src="{{qr}}" alt="Mã QR mừng cưới {{person}}"></a></article>
-{% endfor %}</div></section>{% endif %}
+{% if s.qr or s.qr2 or s.get('qr_number') or s.get('qr2_number') %}
+{% include 'gifts.html' %}{% endif %}
 {% if wine %}<footer style="--pic:url('{{s.photos[-1] if s.photos else s.cover}}')">Cảm ơn bạn!<p>{{s.bride}} & {{s.groom}}</p></footer>{% else %}<footer>{{s.groom}} & {{s.bride}}</footer>{% endif %}
+
+<script src="/static/effects.js" defer></script>
+<link rel="stylesheet" href="/static/gifts.css">
+<script src="/static/gifts.js" defer></script>
+
+</body></html>

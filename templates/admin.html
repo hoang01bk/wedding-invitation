@@ -43,33 +43,39 @@
 <div class="pair">{% for key,title in [('bride','cô dâu'),('groom','chú rể')] %}
 <label>SĐT {{title}}<input type="tel" name="{{key}}_phone" placeholder="Không bắt buộc" value="{{s.get(key+'_phone','')}}"></label>{% endfor %}</div>
 <p>Số điện thoại đã nhập sẽ hiển thị công khai trên thiệp.</p></div>
-<div class="box" id="ceremony-info"><h4>Lễ Vu Quy &amp; Lễ Thành Hôn</h4>
-<p>Nhập lịch riêng cho từng lễ theo giờ Việt Nam. Cả hai lễ đều hiện trên thiệp của cô dâu và chú rể.</p>
-{% for key,title,place in [('ritual','Lễ Vu Quy','Tư gia nhà gái'),('wedding','Lễ Thành Hôn','Tư gia nhà trai')] %}
-<fieldset class="ceremony"><legend>{{title}}</legend>
-<div class="pair"><label>Ngày làm lễ<input type="date" name="{{key}}_date" value="{{s.get(key+'_date','')}}"></label>
-<label>Giờ làm lễ<input type="time" name="{{key}}_time" value="{{s.get(key+'_time','')}}"></label></div>
-<label>Nơi làm lễ<input name="{{key}}_place" placeholder="{{place}}" value="{{s.get(key+'_place','')}}"></label>
-<label>Địa chỉ làm lễ<input name="{{key}}_address" value="{{s.get(key+'_address','')}}"></label>
-</fieldset>
-{% endfor %}
-<p>Ảnh bìa, lịch và đếm ngược ưu tiên Lễ Thành Hôn, sau đó là Lễ Vu Quy. Nếu chưa nhập lễ nào, thiệp dùng ngày tiệc.</p>
-<label id="ritual" hidden>Chuyện chúng mình<textarea name="love_story" rows="4">{{s.love_story}}</textarea></label></div>
-<div class="box"><h4>Tiệc mời ăn cỗ</h4>
-<label><input type="checkbox" name="split" {{'checked' if s.second}}> Hai nhà tổ chức tiệc riêng</label>
-<p>Nếu ăn cỗ chung, cả hai bên dùng cùng lịch tiệc. Cả hai bên đều xem được lịch của từng lễ.</p>
-{% for suffix,info in [('',s),('2',s.second)] %}
-<fieldset id="{{'second' if suffix else 'first'}}"><legend>{{'Tiệc nhà gái' if suffix else 'Tiệc chung'}}</legend>
-<label>Ngày đãi tiệc <b>*</b><input type="date" name="date{{suffix}}" required value="{{info.get('date','')}}"></label>
-<div class="pair"><label>Giờ đón khách<input type="time" name="welcome{{suffix}}" value="{{info.get('welcome','')}}"></label>
-<label>Giờ khai tiệc <b>*</b><input type="time" name="time{{suffix}}" required value="{{info.get('time','')}}"></label></div>
-<label>Tên nhà hàng / tư gia <b>*</b><input name="venue{{suffix}}" value="{{info.get('venue','')}}" required></label>
-<label>Địa chỉ tiệc <b>*</b><input name="address{{suffix}}" required value="{{info.get('address','')}}"></label>
-<label>Link Google Maps<input type="url" pattern="https://.+" name="maps{{suffix}}" value="{{info.get('maps','')}}" placeholder="Tự tạo từ địa chỉ nếu để trống"></label>
-</fieldset>
-{% endfor %}
-<label>Lời mời<textarea required rows="5" name="note">{{s.note}}</textarea></label>
+<div class="box"><h4>Lời mời</h4>
+<label>Lời mời<textarea required rows="3" name="note">{{s.note}}</textarea></label>
+<label>Dòng giới thiệu cô dâu &amp; chú rể<input name="family_heading" value="{{s.get('family_heading','Lễ thành hôn của hai con chúng tôi')}}"></label>
+<label id="ritual" hidden>Chuyện chúng mình<textarea name="love_story">{{s.love_story}}</textarea></label></div>
+<div class="box" id="ceremony-info"><h4>Lịch trình</h4>
+<label>Tiêu đề phần lịch trình<input name="schedule_heading" value="{{s.get('schedule_heading','Lịch trình')}}"></label>
+<p>Tự đặt tên và sắp xếp các sự kiện. Chọn bên nhận thiệp cho mỗi mục. Ngày âm lịch là nội dung bạn tự nhập.</p>
+{% macro agenda(e) %}
+<fieldset class="agenda-entry" data-id="{{e.id}}">
+<legend>Sự kiện</legend><input type="hidden" name="agenda_id" value="{{e.id}}">
+<label>Tên sự kiện<input name="agenda_title" maxlength="100" required value="{{e.title}}" placeholder="Lễ Nạp Tài, Bữa cơm thân mật…"></label>
+<div class="pair">
+<label>Loại<select name="agenda_kind"><option value="ceremony" {{'selected' if e.kind=='ceremony'}}>Nghi lễ</option><option value="reception" {{'selected' if e.kind=='reception'}}>Tiệc / Ăn cỗ</option></select></label>
+<label>Hiển thị trên thiệp<select name="agenda_side">{% for key,title in [('','Cả hai nhà'),('Nhà gái','Cô dâu · Nhà gái'),('Nhà trai','Chú rể · Nhà trai')] %}<option value="{{key}}" {{'selected' if e.side==key}}>{{title}}</option>{% endfor %}</select></label>
 </div>
+<div class="pair">
+<label>Ngày<input name="agenda_date" type="date" value="{{e.date}}"></label>
+<label>Giờ bắt đầu<input name="agenda_time" type="time" value="{{e.time}}"></label></div>
+<label>Giờ đón khách (tùy chọn)<input name="agenda_welcome" type="time" value="{{e.welcome}}"></label>
+<label>Ngày âm lịch (tùy chọn)<input name="agenda_lunar" value="{{e.lunar}}" placeholder="Âm lịch 19/10 Bính Ngọ"></label>
+<label>Nơi tổ chức<input name="agenda_venue" value="{{e.venue}}" placeholder="Tại nhà gái"></label>
+<label>Địa chỉ<textarea name="agenda_address" rows="3">{{e.address}}</textarea></label>
+<label>Google Maps<input type="url" pattern="https://.+" name="agenda_maps" value="{{e.maps}}" placeholder="Để trống để tìm theo địa chỉ"></label>
+<label><input type="radio" name="schedule_main" value="{{e.id}}" {{'checked' if s.schedule_main==e.id}}> Dùng ngày này cho ảnh bìa, lịch tháng và đếm ngược</label>
+<div class="agenda-actions"><button type="button" data-agenda="up" aria-label="Đưa sự kiện lên">↑ Lên</button>
+<button type="button" data-agenda="down" aria-label="Đưa sự kiện xuống">↓ Xuống</button>
+<button type="button" data-agenda="remove">Gỡ sự kiện</button></div>
+</fieldset>
+{% endmacro %}
+<div id="agenda-list">{% for e in s.schedule %}{{agenda(e)}}{% endfor %}</div>
+<template id="agenda-template">{{agenda(dict(id='new',title='',kind='ceremony',side='',date='',time='',welcome='',lunar='',venue='',address='',maps=''))}}</template>
+<button type="button" id="add-agenda">+ Thêm sự kiện</button>
+<p>Giữ trống toàn bộ ngày giờ và địa điểm của mục chưa chốt lịch. Nhập ngày giờ cho ít nhất một sự kiện trước khi lưu hoặc xuất bản.</p></div>
 <button type="button" data-page="3" class="dark">Tiếp theo · Ảnh cưới →</button></div>
 <div class="panel" id="step3" hidden><h2>Ảnh cưới & âm nhạc</h2><p>Thay ảnh bìa, thêm khoảnh khắc và chọn nhạc nền.</p>
 <div class="box"><h4>Ảnh bìa & album</h4><p>Tối đa 60 MB mỗi lần lưu. Ảnh JPG, PNG hoặc WebP.</p>
@@ -80,6 +86,7 @@
 <label>{{title}}<img src="{{s.get(key) or s.cover}}"><input type="file" name="{{key}}" accept=".jpg,.jpeg,.png,.webp"></label>
 {% if s.get(key) %}<label><input type="checkbox" name="clear_{{key}}"> Dùng lại ảnh bìa</label>{% endif %}
 {% endfor %}</div>
+<label>Bố cục album<select name="album_layout">{% for key,title in [('auto','Theo mẫu (Hoa Trắng dùng ảnh xếp lớp)'),('stack','Ảnh xếp lớp · Vuốt chuyển ảnh'),('grid','Lưới ảnh')] %}<option value="{{key}}" {{'selected' if s.get('album_layout','auto')==key}}>{{title}}</option>{% endfor %}</select></label>
 <label>Thêm ảnh vào album<input multiple type="file" name="photos" accept=".jpg,.jpeg,.png,.webp"></label>
 <div class="thumbs">{% for p in s.photos %}<label><img src="{{p}}"><input type="checkbox" name="remove" value="{{p}}"> Gỡ ảnh</label>{% endfor %}</div>
 </div>
@@ -94,6 +101,17 @@
 {% if g.published %}<a href="{{g.prefix}}/" target="_blank">Mở bản đang hiển thị cho khách ↗</a>{% else %}Thiệp chưa xuất bản.{% endif %}</div>
 <div class="panel" id="step5" hidden><h2>Tinh chỉnh thiệp</h2><p>Chọn cách mở thiệp, kể câu chuyện của bạn và thêm mã QR.</p>
 <div class="box"><h4>Hiệu ứng</h4><label><input type="checkbox" name="envelope" {{'checked' if s.envelope}}> Chạm để mở thiệp</label><p>Hiện phong bì trước khi khách xem thiệp. Chọn Xem trước để thử hiệu ứng.</p>
+<button type="button" id="floral-preset">Áp dụng hiệu ứng mẫu Hoa Trắng</button>
+<label>Hiệu ứng rơi<select name="fx_particles">{% for value,title in [('none','Tắt'),('leaves','Lá rơi'),('petals','Cánh hoa rơi'),('hearts','Tim rơi'),('mixed','Lá, cánh hoa và tim')] %}<option value="{{value}}" {{'selected' if s.effects.particles==value}}>{{title}}</option>{% endfor %}</select></label>
+<div class="pair">
+<label>Mật độ<select name="fx_amount">{% for key,title in [('light','Nhẹ'),('normal','Vừa')] %}<option value="{{key}}" {{'selected' if s.effects.amount==key}}>{{title}}</option>{% endfor %}</select></label>
+<label>Tốc độ tự cuộn<select name="fx_speed">{% for key,title in [('slow','Chậm'),('normal','Vừa')] %}<option value="{{key}}" {{'selected' if s.effects.speed==key}}>{{title}}</option>{% endfor %}</select></label>
+</div>
+{% for key,title in [('reveal','Nội dung hiện dần khi cuộn'),('fireworks','Pháo hoa ánh vàng'),('hearts','Hiện nút thả tim'),('auto_scroll','Tự cuộn và hiện nút bật/dừng cuộn'),('cover_slideshow','Ảnh bìa chuyển nhẹ giữa các ảnh album'),('gallery','Album phóng to, vuốt để chuyển ảnh'),('music_on_open','Bật nhạc khi khách chạm mở thiệp'),('music_button','Hiện nút bật/tắt nhạc')] %}
+<label><input type="checkbox" name="fx_{{key}}" {{'checked' if s.effects[key]}}> {{title}}</label>
+{% endfor %}
+<p>Các nút dùng chung cho mọi mẫu. Nút nhạc hiện khi có nhạc nền ở bước Ảnh cưới.</p>
+<p>Trình duyệt có thể yêu cầu khách chạm để bật nhạc. Người bật chế độ giảm chuyển động sẽ không thấy hiệu ứng chuyển động tự động.</p>
 </div>
 <div class="box"><h4>Hành trình yêu</h4><p>Các mốc hiển thị theo thứ tự nhập.</p>
 {% macro moment(when='',what='') %}
@@ -105,10 +123,15 @@
 <template id="moment">{{moment()}}</template>
 <button type="button" id="add">+ Thêm cột mốc</button>
 </div>
-<div class="box"><h4>QR mừng cưới</h4><p>Tải ảnh QR từ ứng dụng ngân hàng. Hãy quét thử và kiểm tra người nhận trước khi gửi thiệp.</p>
+<div class="box"><h4>QR mừng cưới</h4>
+<label><input type="checkbox" name="gift_opening" {{'checked' if s.get('gift_opening',True)}}> Hộp quà chạm để mở</label><p>Tải ảnh QR từ ứng dụng ngân hàng. Hãy quét thử và kiểm tra người nhận trước khi gửi thiệp.</p>
 {% for key,title in [('qr','Chú rể'),('qr2','Cô dâu')] %}
-<label>{{title}}<input type="file" name="{{key}}" accept=".jpg,.jpeg,.png,.webp"></label>
-{% if s[key] %}<img src="{{s[key]}}"><label><input type="checkbox" name="clear_{{key}}"> Gỡ mã QR</label>{% endif %}
+<fieldset><legend>{{title}}</legend>
+<label>Ngân hàng<input name="{{key}}_bank" maxlength="120" value="{{s.get(key+'_bank','')}}" placeholder="MB Bank"></label>
+<label>Số tài khoản<input name="{{key}}_number" maxlength="120" inputmode="numeric" value="{{s.get(key+'_number','')}}" placeholder="Giữ nguyên số 0 ở đầu"></label>
+<label>Chủ tài khoản<input name="{{key}}_holder" maxlength="120" value="{{s.get(key+'_holder','')}}"></label>
+<label>Ảnh mã QR<input type="file" name="{{key}}" accept=".jpg,.jpeg,.png,.webp"></label>
+{% if s[key] %}<img src="{{s[key]}}"><label><input type="checkbox" name="clear_{{key}}"> Gỡ mã QR</label>{% endif %}</fieldset>
 {% endfor %}
 </div></div>
 </form>
@@ -134,10 +157,6 @@
 <details><summary>Đổi bên mời</summary><form class="reassign" method="post" action="{{g.prefix}}/admin/invites/{{code}}/side">{{token()}}{{side_options(assigned[code])}}<button>Lưu bên mời</button></form></details>{% endif %}</article>
 {% else %}<p>Chưa có khách mời.</p>{% endfor %}</div>
 <script>
-const split=document.querySelector('[name=split]'), second=document.querySelector('#second');
-split.onchange=()=>{second.hidden=second.disabled=!split.checked
-document.querySelector('#first legend').textContent=split.checked?'Tiệc nhà trai':'Tiệc chung' };
-split.onchange();
 document.querySelector('#add').onclick=()=>{
  const list=document.querySelector('#timeline');
  list.append(document.querySelector('#moment').content.cloneNode(true));

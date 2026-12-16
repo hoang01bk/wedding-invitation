@@ -78,12 +78,12 @@ function change(input){
  let target='top'
  if(/family|phone|note|address|venue|maps|split|2$/.test(key)) target='event'
  if(key.endsWith('_pic')) target=key.replace('clear_','')
- if(/^(ritual|wedding)_/.test(key))target='rite-'+key.split('_')[0]
+ if(key.startsWith('agenda_')||key==='schedule_main'||key==='schedule_heading')target='rite-'+(input.closest?.('.agenda-entry')?.dataset.id||'')
  if(key==='love_story')target='story'
  if(key.includes('qr')) target='gifts'
- if(['photos','remove'].includes(key)) target='album'
+ if(['photos','remove','album_layout'].includes(key)) target='album'
  if(['memory','milestone'].includes(key)) target='story'
- if(key==='envelope')target='intro'
+ if(key==='envelope'||key.startsWith('fx_'))target='intro'
  update(target)
 }
 edit.oninput=e=>change(e.target)
@@ -143,12 +143,58 @@ function syncWine(){
 edit.addEventListener('change',syncWine)
 syncWine()
 
-for(const group of edit.querySelectorAll('.ceremony')){
- const fields=Array.from(group.querySelectorAll('input'))
- function validateSchedule(){
-   const enabled=fields.some(input=>input.value.trim())
-   fields[0].required=fields[1].required=enabled
+document.querySelector('#floral-preset').onclick=()=>{
+ edit.elements.fx_particles.value='mixed'
+ edit.elements.fx_amount.value='light'
+ edit.elements.fx_speed.value='slow'
+ for(const key of ['reveal','fireworks','hearts','auto_scroll','cover_slideshow','gallery','music_on_open','music_button']){
+   edit.elements['fx_'+key].checked=true
  }
- group.addEventListener('input',validateSchedule)
- validateSchedule()
+ change({name:'fx_particles'})
 }
+
+const agendaList=document.querySelector('#agenda-list')
+function validateAgenda(group){
+ const get=key=>group.querySelector('[name=agenda_'+key+']')
+ const enabled=['date','time','welcome','venue','address','maps','lunar'].some(k=>get(k).value.trim())
+ get('date').required=get('time').required=enabled
+}
+function refreshAgenda(){
+ const entries=[...agendaList.children]
+ entries.forEach((el,i)=>{
+   el.querySelector('legend').textContent='Sự kiện '+(i+1)
+   el.querySelector('[data-agenda=up]').disabled=i===0
+   el.querySelector('[data-agenda=down]').disabled=i===entries.length-1
+   el.querySelector('[data-agenda=remove]').disabled=entries.length===1
+   validateAgenda(el)
+ })
+}
+document.querySelector('#add-agenda').onclick=()=>{
+ if(agendaList.children.length>=30)return
+ const fragment=document.querySelector('#agenda-template').content.cloneNode(true)
+ const item=fragment.querySelector('.agenda-entry')
+ const id='event-'+crypto.randomUUID()
+ item.dataset.id=id
+ item.querySelector('[name=agenda_id]').value=id
+ item.querySelector('[name=schedule_main]').value=id
+ agendaList.append(fragment)
+ refreshAgenda()
+ item.querySelector('[name=agenda_title]').focus()
+ change({name:'schedule_heading'})
+}
+agendaList.addEventListener('input',e=>validateAgenda(e.target.closest('.agenda-entry')))
+agendaList.addEventListener('click',e=>{
+ const action=e.target.closest('[data-agenda]')?.dataset.agenda
+ if(!action)return
+ const item=e.target.closest('.agenda-entry')
+ if(action==='up'&&item.previousElementSibling)item.previousElementSibling.before(item)
+ if(action==='down'&&item.nextElementSibling)item.nextElementSibling.after(item)
+ if(action==='remove'&&agendaList.children.length>1){
+   const wasMain=item.querySelector('[name=schedule_main]').checked
+   item.remove()
+   if(wasMain)agendaList.querySelector('[name=schedule_main]').checked=true
+ }
+ refreshAgenda()
+ change({name:'schedule_heading'})
+})
+refreshAgenda()

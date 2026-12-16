@@ -149,3 +149,11 @@ body:is([data-step="guests"],[data-step="1"]) #side-preview{display:none}
 .ceremony legend,#first legend,#second legend{font-weight:bold}
 
 #ceremony-info{scroll-margin-top:120px}
+.choice.floral span{background-image:linear-gradient(transparent 53%,#eee6d9 54%),var(--pic);justify-content:flex-end;padding:0 6px 18px;color:#71533d;font:20px Corm}
+.choice.floral em{font:23px Vibes;text-transform:none;letter-spacing:0;margin-bottom:4px}
+.choice.floral i{color:#9c744c}
+#floral-preset{margin:8px 0 12px}
+.agenda-entry{border:1px solid var(--line);border-radius:12px;margin:20px 0;padding:16px;min-width:0}
+.agenda-entry legend{font-weight:bold;color:var(--pink)}
+.agenda-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:15px}
+.agenda-actions button:disabled{opacity:.35;cursor:default}

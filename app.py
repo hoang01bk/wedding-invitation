@@ -23,8 +23,12 @@ if public_url:
 app.config.update(MAX_CONTENT_LENGTH=60*1024**2, SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_NAME='wedding_session')
 paper_themes={'ruby':'Hỷ đỏ','porcelain':'Lam ngọc','meadow':'Cỏ tháng Tư','peony':'Hồng trà'}
 app.jinja_env.globals['paper_themes']=paper_themes
-themes={'vuquy':'Vu Quy · Bích Ngọc','wine':'Hỷ Đỏ Rượu Vang',**paper_themes,'cinema':'Điện ảnh','arch':'Vòm hoa','press':'Tạp chí','gold':'Cổ điển · Champagne','rose':'Lãng mạn · Hồng phấn','sage':'Tối giản · Xanh lá'}
-defaults=dict(theme='gold', envelope=True, story=[], second={}, qr='', qr2='', groom='Minh Khang', bride='Khánh Linh', date='2027-12-18', time='17:30',
+themes={'floral':'Hoa Trắng','vuquy':'Vu Quy · Bích Ngọc','wine':'Hỷ Đỏ Rượu Vang',**paper_themes,'cinema':'Điện ảnh','arch':'Vòm hoa','press':'Tạp chí','gold':'Cổ điển · Champagne','rose':'Lãng mạn · Hồng phấn','sage':'Tối giản · Xanh lá'}
+effect_flags=['reveal','fireworks','hearts','auto_scroll','cover_slideshow','gallery','music_on_open','music_button']
+effect_defaults=dict(particles='none',amount='light',speed='slow',**{key:False for key in effect_flags})
+effect_defaults.update(music_button=True)
+app.jinja_env.globals.update(effect_flags=effect_flags,effect_defaults=effect_defaults)
+defaults=dict(effects=effect_defaults,theme='gold', envelope=True, story=[], second={}, qr='', qr2='', groom='Minh Khang', bride='Khánh Linh', date='2027-12-18', time='17:30',
     venue='GEM Center', address='8 Nguyễn Bỉnh Khiêm, Đa Kao, TP. Hồ Chí Minh',
     note='Chúng mình trân trọng mời bạn đến chung vui trong ngày đặc biệt này. Sự hiện diện của bạn là món quà quý giá nhất với chúng mình.',
     cover='/static/0.jpg', photos=['/static/'+p.name for p in sorted(Path(app.static_folder).glob('1*.jpg'))], music='/static/piano.wav')
@@ -60,7 +64,25 @@ def select_card():
 def site(edit=False):
     with db() as con:
         row=con.execute('select id,content from site where card_id=%s and id<=%s order by id desc limit 1',(g.card_id,2 if edit else 1)).fetchone()
-    return {**defaults, **(json.loads(row[1]) if row else {}), 'draft': bool(row and row[0]==2)}
+    s={**defaults, **(json.loads(row[1]) if row else {}), 'draft': bool(row and row[0]==2)}
+    s['effects']={key:s.get('effects',{}).get(key,value) for key,value in effect_defaults.items()}
+    if 'schedule' not in s:
+        s['schedule']=legacy_schedule(s)
+        s['schedule_main']='wedding' if s.get('wedding_date') else 'ritual' if s.get('ritual_date') else 'party-groom'
+    return s
+
+def legacy_schedule(s):
+    entries=[]
+    for key,title,place in [('ritual','Lễ Vu Quy','Tư gia nhà gái'),('wedding','Lễ Thành Hôn','Tư gia nhà trai')]:
+        entries.append(dict(id=key,title=title,kind='ceremony',side='',date=s.get(key+'_date',''),
+                            time=s.get(key+'_time',''),venue=s.get(key+'_place',''),
+                            address=s.get(key+'_address',''),maps='',welcome='',lunar=''))
+    for key,title,side,info in [('party-groom','Tiệc nhà trai' if s['second'] else 'Tiệc cưới','Nhà trai' if s['second'] else '',s),
+                               ('party-bride','Tiệc nhà gái','Nhà gái',s['second'])]:
+        if info:
+            entries.append(dict(id=key,title=title,kind='reception',side=side,
+                                **{k:info.get(k,'') for k in ('date','time','venue','address','maps','welcome')},lunar=''))
+    return entries
 
 @app.after_request
 def prevent_stale_forms(response):
@@ -83,20 +105,11 @@ def ceremony(s, info, title):
     params=dict(action='TEMPLATE',text=f"{title} · {s['groom']} & {s['bride']}",
                 dates=f'{start:%Y%m%dT%H%M%S}/{end:%Y%m%dT%H%M%S}',
                 ctz='Asia/Ho_Chi_Minh',location=', '.join(filter(None,[info['venue'],info['address']])))
-    return dict(title=title,maps=info.get('maps',''),welcome=info.get('welcome',''),venue=info['venue'],address=info['address'],start=start,
+    return dict(title=title,maps=info.get('maps',''),welcome=info.get('welcome',''),lunar=info.get('lunar',''),kind=info.get('kind','ceremony'),key=info.get('id',''),venue=info['venue'],address=info['address'],start=start,
                 day=['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ Nhật'][start.weekday()],
                 calendar='https://calendar.google.com/calendar/render?'+urlencode(params))
 
 senders={'co-dau':'Nhà gái','chu-re':'Nhà trai'}
-RITES={'ritual':('Lễ Vu Quy','Tư gia nhà gái'),'wedding':('Lễ Thành Hôn','Tư gia nhà trai')}
-
-def wedding_ceremony(s,key):
-    title,place=RITES[key]
-    day,hour=s.get(key+'_date'),s.get(key+'_time')
-    if not (day and hour): return None
-    return ceremony(s,dict(date=day,time=hour,venue=s.get(key+'_place') or place,
-                           address=s.get(key+'_address','')),title)
-
 @app.get('/c/<slug>/moi/<sender>')
 def side_card(sender):
     if sender not in senders: abort(404)
@@ -107,27 +120,39 @@ def side_card(sender):
 def home(code=''):
     return render_card(site(),code)
 
+def share_origin():
+    if public_url: return public_url
+    # Cloudflared preserves Host and reports the original protocol.
+    protocol=request.headers.get('X-Forwarded-Proto','').split(',')[0].strip()
+    scheme='https' if request.is_secure or protocol=='https' else request.scheme
+    return scheme+'://'+request.host
+
+
 def render_card(s,code='',preview=False,sender=''):
     name,side=invitation(code)
     side=side or senders.get(sender,'')
-    events=[]
-    if not s['second']:
-        events.append(ceremony(s,s,'Tiệc cưới chung' if side else 'Tiệc cưới'))
-    else:
-        for family,info in [('Nhà trai',s),('Nhà gái',s['second'])]:
-            if not side or family==side:
-                events.append(ceremony(s,info,'Tiệc '+family.lower()))
-    rites={key:wedding_ceremony(s,key) for key in RITES}
-    ritual=rites['wedding'] or rites['ritual']
-    events.sort(key=lambda e:e['start'])
-    now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7))).replace(tzinfo=None)
-    main=ritual or next((e for e in events if e['start']>=now),events[-1])
+    schedule=[]
+    for entry in s['schedule']:
+        if side and entry['side'] and entry['side']!=side: continue
+        if entry['date'] and entry['time']:
+            schedule.append(ceremony(s,entry,entry['title']))
+        else:
+            schedule.append(dict(title=entry['title'],start=None,key=entry['id'],kind=entry['kind']))
+    completed=[e for e in schedule if e['start']]
+    featured=next((e for e in completed if e['key']==s.get('schedule_main')),None)
+    main=featured or (completed[0] if completed else ceremony(s,s,'Ngày cưới'))
+    ritual=main if main.get('kind')=='ceremony' else None
     month=calendar.monthcalendar(main['start'].year,main['start'].month)
     wishes=[]
     if s['theme']=='vuquy':
         with db() as con:
             wishes=con.execute('select name,message from wishes where card_id=%s and visible=1 order by id desc',(g.card_id,)).fetchall()
-    return render_template('home.html',rites=rites,ritual=ritual,sender=sender,wishes=wishes,side=side,month=month,s=s,d=main['start'],main=main,events=events,name=name,code=code,preview=preview)
+    origin=share_origin()
+    cover=s['cover'] if s.get('cover','').startswith('/') and not s['cover'].startswith('//') else '/static/0.jpg'
+    sharing=dict(title=f"Thiệp cưới {s['groom']} & {s['bride']}",
+                 description=' '.join(s['note'].split())[:260],
+                 url=origin+request.path,image=origin+cover)
+    return render_template('home.html',sharing=sharing,schedule=schedule,ritual=ritual,sender=sender,wishes=wishes,side=side,month=month,s=s,d=main['start'],main=main,name=name,code=code,preview=preview)
 
 def return_card(code):
     if code: return g.prefix+'/i/'+code
@@ -213,7 +238,7 @@ def export():
                         book.add_format({'bold':True,'bg_color':'#EFE8DD'}))
         for i,(name,n,msg,code,side) in enumerate(guest_list(),1):
             status='Chưa trả lời' if n is None else ('Tham dự' if n else 'Vắng mặt')
-            link=(public_url or request.host_url.rstrip('/')) + g.prefix+'/i/'+code if code else ''
+            link=share_origin() + g.prefix+'/i/'+code if code else ''
             sheet.write_row(i,0,[name,side,status,n,msg,link])
     buf.seek(0)
     return send_file(buf,download_name='khach-moi.xlsx',as_attachment=True)
@@ -227,7 +252,9 @@ def media(filename):
     def files(s):
         return [s.get(k) for k in ('cover','bride_pic','groom_pic','music','qr','qr2')]+s.get('photos',[])
     if not any(path in files(json.loads(row[0])) for row in contents): abort(404)
-    return send_from_directory(media_folder(),filename)
+    return send_from_directory(media_folder(),filename,
+                               as_attachment=request.args.get('download')=='1',
+                               download_name='ma-qr-mung-cuoi'+Path(filename).suffix if request.args.get('download')=='1' else None)
 
 def media_folder():
     return data/'media'/str(g.card_id)
@@ -248,43 +275,66 @@ def large(error):
 def read_editor(f, preview=False):
     s=site(True)
     s.pop('draft')
-    for k in ('groom','bride','venue','address','note','date','time'):
+    for k in ('groom','bride','note'):
         value=f[k].strip()
         if not value and not preview: raise ValueError
         s[k]=value or s[k]
-    for k in ('bride_family','groom_family','bride_phone','groom_phone','maps'):
+    for k in ('bride_family','groom_family','bride_phone','groom_phone','family_heading','schedule_heading','love_story'):
         s[k]=f.get(k,'').strip()
-    if s['maps'] and not s['maps'].startswith('https://'):
-        if preview: s['maps']=''
-        else: raise ValueError
     s['theme']=f['theme']
     if s['theme'] not in themes: raise ValueError
-    if 'love_story' in f: s['love_story']=f['love_story'].strip()
-    for key in RITES:
-        fields=[key+'_'+part for part in ('date','time','place','address')]
-        for field in fields:
-            if field in f: s[field]=f[field].strip()
-        if not preview and any(s.get(field) for field in fields) and not wedding_ceremony(s,key):
+    ids=f.getlist('agenda_id')
+    fields=('title','kind','side','date','time','welcome','venue','address','maps','lunar')
+    values={key:f.getlist('agenda_'+key) for key in fields}
+    if not ids or len(ids)>30 or len(set(ids))!=len(ids) or any(len(v)!=len(ids) for v in values.values()):
+        raise ValueError
+    s['schedule']=[]
+    for i,eid in enumerate(ids):
+        if not re.fullmatch(r'[a-zA-Z0-9_-]{1,64}',eid): raise ValueError
+        entry={key:values[key][i].strip() for key in fields}
+        entry['id']=eid
+        if entry['kind'] not in ('ceremony','reception') or entry['side'] not in ('','Nhà gái','Nhà trai'):
             raise ValueError
-    s['welcome']=f.get('welcome','')
-    if s['welcome']: datetime.time.fromisoformat(s['welcome'])
+        if len(entry['title'])>100 or any(len(entry[k])>1000 for k in fields): raise ValueError
+        if not entry['title']:
+            if not preview: raise ValueError
+            entry['title']='Tên sự kiện'
+        if entry['maps'] and not entry['maps'].startswith('https://'):
+            if preview: entry['maps']=''
+            else: raise ValueError
+        if entry['welcome']: datetime.time.fromisoformat(entry['welcome'])
+        for key in ('date','time'):
+            if entry[key]:
+                (datetime.date.fromisoformat if key=='date' else datetime.time.fromisoformat)(entry[key])
+        if entry['date'] and entry['time']:
+            ceremony(s,entry,entry['title'])
+        elif not preview and any(entry[k] for k in ('date','time','venue','address','welcome','lunar','maps')):
+            raise ValueError
+        s['schedule'].append(entry)
+    s['schedule_main']=f.get('schedule_main','')
+    completed=[e for e in s['schedule'] if e['date'] and e['time']]
+    if not completed and not preview: raise ValueError
+    if s['schedule_main'] not in ids: s['schedule_main']=ids[0]
+    main=next((e for e in completed if e['id']==s['schedule_main']),completed[0] if completed else None)
+    if main:
+        for k in ('date','time','venue','address','maps','welcome'): s[k]=main[k]
+    s['album_layout']=f.get('album_layout','auto')
+    if s['album_layout'] not in ('auto','stack','grid'): raise ValueError
     s['envelope']='envelope' in f
-    s['second']={}
-    if 'split' in f:
-        second={k:f.get(k+'2','').strip() for k in ('date','time','venue','address')}
-        if all(second.values()):
-            second.update(welcome=f.get('welcome2',''),maps=f.get('maps2','').strip())
-            if second['welcome']: datetime.time.fromisoformat(second['welcome'])
-            if second['maps'] and not second['maps'].startswith('https://'):
-                if preview: second['maps']=''
-                else: raise ValueError
-            ceremony(s,second,'Tiệc nhà gái')
-            s['second']=second
-        elif not preview: raise ValueError
-    ceremony(s,s,'Tiệc cưới')
+    s['effects']={key:('fx_'+key in f) for key in effect_flags}
+    for key,options in [('particles',['none','leaves','petals','hearts','mixed']),('amount',['light','normal']),('speed',['slow','normal'])]:
+        value=f.get('fx_'+key,effect_defaults[key])
+        if value not in options: raise ValueError
+        s['effects'][key]=value
     s['story']=[(date.strip(),text.strip()) for date,text in
                 zip(f.getlist('milestone'),f.getlist('memory')) if text.strip()]
+    s['gift_opening']='gift_opening' in f
     for key in ('qr','qr2'):
+        for field in ('bank','number','holder'):
+            name=key+'_'+field
+            value=f.get(name,'').strip()
+            if len(value)>120: raise ValueError
+            s[name]=value
         if 'clear_'+key in f: s[key]=''
     if 'silent' in f: s['music']=''
     s['photos']=[p for p in s['photos'] if p not in f.getlist('remove')]
@@ -327,7 +377,7 @@ def admin():
                     con.execute('delete from site where card_id=%s and id=2',(g.card_id,))
             flash('Đã lưu nháp. Thiệp khách xem vẫn giữ nguyên.' if draft else 'Đã xuất bản thiệp.')
         except (ValueError,OverflowError):
-            flash('Chưa lưu. Kiểm tra nội dung và định dạng tệp.')
+            flash('Chưa lưu. Mỗi lịch trình có thông tin cần đủ ngày và giờ. Cần ít nhất một lịch trình có ngày giờ hợp lệ. Kiểm tra cả định dạng tệp tải lên.')
         return redirect(g.prefix+'/admin')
     guests=guest_list()
     with db() as con:

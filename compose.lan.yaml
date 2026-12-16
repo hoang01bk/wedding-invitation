@@ -1,0 +1,4 @@
+services:
+  web:
+    ports:
+      - "${LAN_IP:?Set LAN_IP to the Docker host LAN address}:${PORT:-5050}:8000"

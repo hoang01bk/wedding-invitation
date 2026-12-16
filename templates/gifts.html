@@ -1,0 +1,64 @@
+<section id="gifts" data-preferred-account="{{'qr2' if side=='Nhà gái' else 'qr'}}">
+{% if floral %}<h2 class="gift-heading">Mừng cưới</h2><div class="diamond" aria-hidden="true">◇</div>
+{% else %}<small>Gửi yêu thương</small><h2>Mừng cưới</h2>{% endif %}
+{% macro contents() %}
+<div class="gift-content">
+<div class="gift-tabs" role="tablist" aria-label="Chọn người nhận" hidden>
+{% for key,title in [('qr','Chú rể'),('qr2','Cô dâu')] if s[key] or s.get(key+'_number') %}
+<button type="button" role="tab" id="gift-tab-{{key}}" aria-controls="gift-account-{{key}}" data-account="{{key}}">{{title}}</button>
+{% endfor %}
+</div>
+{% for key,person,title in [('qr',s.groom,'Chú rể'),('qr2',s.bride,'Cô dâu')] if s[key] or s.get(key+'_number') %}
+<div class="gift-account" id="gift-account-{{key}}">
+<p class="gift-person">{{title}} · {{person}}</p>
+{% if s[key] %}<img class="gift-qr" src="{{s[key]}}" alt="QR mừng cưới {{person}}" loading="lazy">{% endif %}
+{% if s.get(key+'_bank') %}<p class="gift-bank">{{s[key+'_bank']}}</p>{% endif %}
+{% if s.get(key+'_number') %}<div class="gift-number-row">
+<span class="gift-number">{{s[key+'_number']}}</span>
+<button type="button" class="gift-copy" data-number="{{s[key+'_number']}}">Sao chép</button>
+</div>{% endif %}
+{% if s.get(key+'_holder') %}<p class="gift-holder">{{s[key+'_holder']}}</p>{% endif %}
+{% if s[key] %}<a class="gift-save" href="{{s[key]}}{{'?download=1' if not s[key].startswith('blob:') else ''}}" download="ma-qr-mung-cuoi-{{key}}">↓ Lưu mã QR</a>{% endif %}
+</div>
+{% endfor %}
+<p class="gift-status" role="status" aria-live="polite"></p>
+</div>
+{% endmacro %}
+{% if s.get('gift_opening',True) %}
+<details class="gift-disclosure">
+<summary class="gift-trigger">
+<svg class="gift-art" viewBox="0 0 420 380" aria-hidden="true">
+<defs>
+<linearGradient id="gift-front" x2="1" y2="1"><stop stop-color="#fffdf1"/><stop offset="1" stop-color="#d8d3ba"/></linearGradient>
+<linearGradient id="gift-ribbon" x2="1" y2=".5"><stop stop-color="#4e603d"/><stop offset=".35" stop-color="#c3c8a1"/><stop offset=".6" stop-color="#7f8f58"/><stop offset="1" stop-color="#485b36"/></linearGradient>
+<pattern id="gift-print" width="130" height="145" patternUnits="userSpaceOnUse"><image href="/static/floral-sprig.svg" width="130" height="145" opacity=".45"/></pattern>
+<filter id="gift-shadow" x="-40%" y="-40%" width="180%" height="210%"><feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#302716" flood-opacity=".18"/></filter>
+</defs>
+<ellipse cx="207" cy="331" rx="137" ry="19" fill="#50462d" opacity=".1"/>
+<g class="gift-base" filter="url(#gift-shadow)">
+<path d="M83 157L225 116 340 156 202 199Z" fill="#e9e6d3"/>
+<path d="M83 157L202 199V331L83 281Z" fill="url(#gift-front)"/>
+<path d="M202 199L340 156V285L202 331Z" fill="#d3cfb8"/>
+<path d="M83 157L202 199V331L83 281ZM202 199L340 156V285L202 331Z" fill="url(#gift-print)"/>
+<path d="M135 175L167 186V317L135 303ZM251 183L278 175V305L251 314Z" fill="url(#gift-ribbon)"/>
+</g>
+<g class="gift-lid" filter="url(#gift-shadow)">
+<path d="M75 142L223 98 348 142 202 188Z" fill="#fffdee"/>
+<path d="M75 142V163L202 210V188Z" fill="#eee9d4"/>
+<path d="M202 188L348 142V165L202 210Z" fill="#c7c9ac"/>
+<path d="M75 142L223 98 348 142 202 188Z" fill="url(#gift-print)"/>
+<path d="M128 126L157 118 284 163 254 172Z" fill="url(#gift-ribbon)"/>
+<path d="M142 166L172 177 310 135 280 124Z" fill="url(#gift-ribbon)"/>
+<path d="M210 134C146 130 110 61 139 58S210 86 210 134Z" fill="url(#gift-ribbon)" stroke="#8b9869"/>
+<path d="M210 134C217 75 275 50 284 66S262 132 210 134Z" fill="url(#gift-ribbon)" stroke="#8b9869"/>
+<path d="M199 135Q169 186 123 242L121 209 91 218Q148 156 199 135ZM214 134Q261 165 285 229L260 214 243 244Q245 171 214 134Z" fill="url(#gift-ribbon)"/>
+<ellipse cx="209" cy="134" rx="17" ry="12" fill="url(#gift-ribbon)" transform="rotate(-15 209 134)"/>
+</g>
+<g class="gift-stars" fill="#b69b70"><path d="M56 79Q58 91 70 93Q58 95 56 107Q54 95 42 93Q54 91 56 79ZM355 71Q357 80 367 82Q357 84 355 94Q353 84 343 82Q353 80 355 71Z"/><circle cx="318" cy="57" r="3"/><circle cx="67" cy="243" r="4"/></g>
+</svg>
+<span>Chạm để mở</span>
+</summary>
+{{contents()}}
+</details>
+{% else %}{{contents()}}{% endif %}
+</section>

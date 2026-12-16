@@ -3,7 +3,6 @@ body.wine{--accent:#560b08;--gold:#be923e;--tint:#f6eee8;max-width:510px;margin:
 .wine header{background:linear-gradient(transparent 59%,#1d0705b8 92%),var(--pic) center/cover;min-height:0;aspect-ratio:390/600;padding:0 4% 5%;align-items:end;color:white}
 .wine header a{font:14cqw/1 Vibes}
 .wine h1,.wine time{font:6cqw/1.15 Corm;margin:0 0 1.5cqw}
-.wine #sound{position:fixed;top:calc(16px + env(safe-area-inset-top));right:max(16px,50vw - 239px);bottom:auto;left:auto;background:#150400ac;width:40px;height:40px;border:0}
 #duet{position:relative;overflow:hidden;background:var(--accent);color:#fff7ef;padding:28cqw 0 7cqw;font:5.6cqw/1.28 Corm}
 #duet svg{position:absolute;width:56%;top:0;right:-6%;color:#d7ad6e;opacity:.27}
 #duet hr{height:16cqw;width:1px;border:0;background:currentColor;margin:6cqw auto}
