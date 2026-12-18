@@ -11,4 +11,6 @@ backups/
 *.db*
 *.pem
 .DS_Store
+public/static/
+.vercel/
 *.dump

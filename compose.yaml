@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_USER: wedding
       POSTGRES_DB: wedding
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run python3 scripts/init.py first}
+      POSTGRES_PASSWORD: 123456
     volumes:
       - pgdata:/var/lib/postgresql/data
     restart: unless-stopped
@@ -27,7 +27,7 @@ services:
       - PGHOST=db
       - PGUSER=wedding
       - PGDATABASE=wedding
-      - PGPASSWORD=${DB_PASSWORD}
+      - PGPASSWORD=123456
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]

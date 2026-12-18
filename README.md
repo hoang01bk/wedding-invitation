@@ -1,5 +1,7 @@
 # Thiệp cưới
 
+Triển khai miễn phí trên **Vercel Hobby + Supabase Free**: xem [DEPLOY.md](DEPLOY.md). Hướng dẫn Docker bên dưới vẫn dùng được cho môi trường local.
+
 Ứng dụng Flask và Gunicorn chạy trong container web. PostgreSQL 17 chạy trong container db và lưu dữ liệu ở volume pgdata. Ảnh, nhạc và khóa phiên nằm trong volume webdata. Tệp .env và thư mục backups không đưa lên Git.
 
 ## Khởi chạy trên máy mới

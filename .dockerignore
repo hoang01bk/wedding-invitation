@@ -5,3 +5,4 @@
 !static/
 !storage.py
 !accounts.py
+!media_storage.py

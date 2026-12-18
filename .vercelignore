@@ -1,0 +1,10 @@
+.env
+.env.*
+.venv/
+.git/
+data/
+backups/
+tests/
+__pycache__/
+*.dump
+*.tar.gz

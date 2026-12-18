@@ -5,14 +5,26 @@ from pathlib import Path
 import psycopg
 
 data = Path(__file__).resolve().parent / 'data'
-data.mkdir(mode=0o700, exist_ok=True)
 
 
 def db():
-    return psycopg.connect(connect_timeout=5)
+    con = psycopg.connect(os.getenv('DATABASE_URL', ''), connect_timeout=10,
+                          prepare_threshold=None)
+    try:
+        con.execute("SET LOCAL statement_timeout = '15s'")
+        con.execute("SET LOCAL lock_timeout = '5s'")
+    except Exception:
+        con.close()
+        raise
+    return con
 
 
 def secret(name):
+    if value := os.getenv('SECRET_KEY', '').strip():
+        return value
+    if os.getenv('VERCEL'):
+        raise RuntimeError('Set SECRET_KEY in Vercel environment variables')
+    data.mkdir(mode=0o700, exist_ok=True)
     path = data / name
     if not path.exists():
         with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as f:

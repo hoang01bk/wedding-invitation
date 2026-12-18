@@ -94,9 +94,74 @@ edit.addEventListener('invalid',e=>{
  const panel=e.target.closest('.panel')
  if(panel.hidden&&!edit.querySelector(':invalid')?.closest('.panel:not([hidden])')) show(panel.id.slice(4))
 },true)
-edit.onsubmit=e=>{
- if(!e.submitter) e.preventDefault()
- else dirty=false
+let uploading=false, uploadsReady=false
+const uploadedFiles=new WeakMap()
+edit.onsubmit=async e=>{
+ if(!e.submitter){e.preventDefault();return}
+ if(document.body.dataset.remoteMedia!=='1'||uploadsReady){dirty=false;return}
+ e.preventDefault()
+ if(uploading)return
+ uploading=true
+ const submitter=e.submitter
+ const buttons=[...document.querySelectorAll('button[form="edit"]')]
+ const fileInputs=[...edit.querySelectorAll('input[type=file]')]
+ const controls=[...edit.elements]
+ const previousDisabled=controls.map(input=>input.disabled)
+ // Freeze the edit while signing/uploading; the CSRF token is captured first.
+ const csrf=edit.elements.token.value
+ controls.forEach(input=>input.disabled=true)
+ buttons.forEach(button=>button.disabled=true)
+ live.textContent='Đang tải ảnh và nhạc…'
+ try{
+   edit.querySelectorAll('[data-upload-proof]').forEach(input=>input.remove())
+   let total=0
+   for(const input of fileInputs){
+     for(const file of input.files){
+       total+=file.size
+       if(file.size>15*1024**2||total>60*1024**2)throw Error('Mỗi tệp tối đa 15 MiB, tổng tối đa 60 MiB.')
+     }
+   }
+   for(const input of fileInputs){
+     for(const file of input.files){
+       let proof=uploadedFiles.get(file)
+       if(!proof){
+         const ticket=await fetch(document.body.dataset.prefix+'/admin/uploads',{
+           method:'POST',body:new URLSearchParams({token:csrf,field:input.name,filename:file.name,size:String(file.size)})
+         })
+         if(!ticket.ok)throw Error(ticket.status===403?'Phiên đã hết hạn. Hãy đăng nhập lại.':'Không thể cấp quyền tải tệp. Kiểm tra định dạng hoặc thử lại.')
+         const signed=await ticket.json()
+         const body=new FormData()
+         body.append('cacheControl','300')
+         body.append('file',new Blob([file],{type:signed.contentType}),file.name)
+         const result=await fetch(signed.url,{method:'PUT',body})
+         if(!result.ok)throw Error('Tải tệp chưa thành công. Kiểm tra kết nối và dung lượng kho lưu trữ rồi thử lại.')
+         proof=signed.proof
+         uploadedFiles.set(file,proof)
+       }
+       const hidden=document.createElement('input')
+       hidden.type='hidden'
+       hidden.name='uploaded_'+input.name
+       hidden.value=proof
+       hidden.dataset.uploadProof='1'
+       edit.append(hidden)
+     }
+   }
+   controls.forEach((input,i)=>input.disabled=previousDisabled[i])
+   buttons.forEach(button=>button.disabled=false)
+   fileInputs.forEach(input=>input.disabled=true)
+   uploadsReady=true
+   // Preserve the clicked draft/publish action and use the normal redirect flow.
+   edit.requestSubmit(submitter)
+   if(dirty){
+     uploadsReady=false
+     fileInputs.forEach(input=>input.disabled=previousDisabled[controls.indexOf(input)])
+   }
+ }catch(error){
+   controls.forEach((input,i)=>input.disabled=previousDisabled[i])
+   buttons.forEach(button=>button.disabled=false)
+   live.textContent=error.message
+   alert(error.message)
+ }finally{uploading=false}
 }
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
 function expand(active){

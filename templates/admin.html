@@ -2,7 +2,7 @@
 <title>Chỉnh sửa thiệp cưới</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/editor.css">
 <link rel="stylesheet" href="/static/paper.css">
 {% from 'paper.html' import stationery %}
-<body class="editor" data-prefix="{{g.prefix}}">
+<body class="editor" data-prefix="{{g.prefix}}" data-remote-media="{{'1' if remote_media else '0'}}">
 {% macro token() %}<input type="hidden" name="token" value="{{session.token}}">{% endmacro %}
 {% macro brand() %}<a href="/admin" class="brand"><span>♡</span> Thiệp của tôi</a>{% endmacro %}
 {% for msg in get_flashed_messages() %}<div role="status" class="notice">{{msg}}</div>{% endfor %}

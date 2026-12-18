@@ -1,5 +1,5 @@
 from flask import Flask, request, redirect, render_template, send_from_directory, abort, flash
-from flask import send_file, g
+from flask import send_file, g, jsonify
 from urllib.parse import urlencode, urlsplit
 import io, xlsxwriter
 import re, calendar
@@ -7,13 +7,24 @@ import json, secrets, datetime, os
 from pathlib import Path
 from functools import lru_cache
 from PIL import Image
+import media_storage
 
 app = Flask(__name__)
 from storage import data, db, secret, initialize
 from accounts import users
 app.secret_key=secret('session-key')
 app.register_blueprint(users)
-initialize()
+if not os.getenv('VERCEL') and not os.getenv('DATABASE_URL'):
+    initialize()
+
+if os.getenv('VERCEL'):
+    if not os.getenv('DATABASE_URL'):
+        raise RuntimeError('Set DATABASE_URL in Vercel environment variables')
+    if not media_storage.enabled():
+        raise RuntimeError('Configure Supabase Storage before deploying')
+    app.config['SESSION_COOKIE_SECURE'] = True
+
+app.jinja_env.globals['remote_media'] = media_storage.enabled()
 
 public_url=os.getenv('PUBLIC_URL','').strip().rstrip('/')
 if public_url:
@@ -56,7 +67,7 @@ def select_card():
     g.owner=bool(g.uid and owner==g.uid)
     g.prefix='/c/'+slug
     g.published=published
-    if request.endpoint in ('admin','sample','preview','create_invites','export','change_side','moderate','editor'):
+    if request.endpoint in ('admin','sample','preview','upload_ticket','create_invites','export','change_side','moderate','editor'):
         if not g.uid and request.method=='GET': return redirect('/login')
         if not g.owner: abort(404)
     elif not published and not (g.owner and request.endpoint=='media'):
@@ -143,6 +154,7 @@ def cover_properties(cover):
         folder=Path(app.static_folder)
         name=cover[len('/static/'):]
     elif cover.startswith(g.prefix+'/media/'):
+        if media_storage.enabled(): return {}
         folder=media_folder()
         name=cover[len(g.prefix+'/media/'):]
     else:
@@ -280,6 +292,12 @@ def media(filename):
     def files(s):
         return [s.get(k) for k in ('cover','bride_pic','groom_pic','music','qr','qr2')]+s.get('photos',[])
     if not any(path in files(json.loads(row[0])) for row in contents): abort(404)
+    if media_storage.enabled():
+        response = redirect(media_storage.download_url(g.card_id, filename,
+                            request.args.get('download') == '1'))
+        response.headers['Cache-Control'] = 'private, no-store'
+        response.headers['Referrer-Policy'] = 'no-referrer'
+        return response
     return send_from_directory(media_folder(),filename,
                                as_attachment=request.args.get('download')=='1',
                                download_name='ma-qr-mung-cuoi'+Path(filename).suffix if request.args.get('download')=='1' else None)
@@ -288,6 +306,8 @@ def media_folder():
     return data/'media'/str(g.card_id)
 
 def upload(file,music=False):
+    if media_storage.enabled():
+        abort(400, 'Hãy tải lại trình chỉnh sửa để tải tệp trực tiếp lên kho lưu trữ.')
     ext=Path(file.filename).suffix.lower()
     if ext not in (('.mp3','.wav','.m4a','.ogg') if music else ('.jpg','.jpeg','.webp','.png')):
         raise ValueError
@@ -295,6 +315,18 @@ def upload(file,music=False):
     path.parent.mkdir(parents=True,exist_ok=True)
     file.save(path)
     return g.prefix+'/media/'+path.name
+
+
+@app.post('/c/<slug>/admin/uploads')
+def upload_ticket():
+    if not media_storage.enabled(): abort(404)
+    return jsonify(media_storage.create_upload(g.card_id, request.form, app.secret_key))
+
+
+@app.errorhandler(media_storage.MediaError)
+def media_error(error):
+    app.logger.warning('Supabase Storage request failed')
+    return 'Kho lưu trữ chưa phản hồi. Hãy thử lại sau.', 502
 
 @app.errorhandler(413)
 def large(error):
@@ -373,6 +405,10 @@ def read_editor(f, preview=False):
                   if re.fullmatch(r'blob:https?://[a-zA-Z0-9.:[\]-]+/[a-f0-9-]+',url)]
         else:
             urls=[upload(file,key=='music') for file in request.files.getlist(key) if file]
+            if media_storage.enabled():
+                urls.extend(g.prefix+'/media/'+media_storage.verify_upload(
+                    proof, g.card_id, key, app.secret_key)
+                    for proof in f.getlist('uploaded_'+key))
         if key=='photos': s[key].extend(urls)
         elif urls: s[key]=urls[0]
     return s
