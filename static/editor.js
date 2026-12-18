@@ -150,6 +150,9 @@ edit.onsubmit=async e=>{
    buttons.forEach(button=>button.disabled=false)
    fileInputs.forEach(input=>input.disabled=true)
    uploadsReady=true
+   // The original submit event must finish before requestSubmit can submit
+   // again. Without a new task, saves with no new files are ignored by browsers.
+   await new Promise(resolve=>setTimeout(resolve,0))
    // Preserve the clicked draft/publish action and use the normal redirect flow.
    edit.requestSubmit(submitter)
    if(dirty){

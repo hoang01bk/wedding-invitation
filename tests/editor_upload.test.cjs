@@ -28,7 +28,7 @@ function editor(remote=true, fail=false){
      submits++
    }
  }
- const context={edit,dirty:true,live:{},WeakMap,Blob,FormData,URLSearchParams,
+ const context={edit,dirty:true,live:{},WeakMap,Blob,FormData,URLSearchParams,setTimeout,
    document:{body:{dataset:{remoteMedia:remote?'1':'0',prefix:'/c/test'}},
      querySelectorAll:()=>[button],createElement:()=>({dataset:{}})},
    alert:()=>{},fetch:async(url,options)=>{
@@ -71,5 +71,18 @@ test('local Docker form keeps native multipart submission',async()=>{
  await fixture.edit.onsubmit({submitter:fixture.button,preventDefault(){throw Error('Must not intercept local form')}})
  assert.equal(fixture.calls.length,0)
  assert.equal(fixture.input.disabled,false)
+ assert.equal(fixture.context.dirty,false)
+})
+
+test('publishing effect changes with no new files submits on a later task',async()=>{
+ const fixture=editor()
+ fixture.input.files=[]
+ fixture.button.value='publish'
+ const pending=fixture.edit.onsubmit({submitter:fixture.button,preventDefault(){}})
+ assert.equal(fixture.submits,0,'do not re-enter the original browser submit event')
+ await pending
+ assert.equal(fixture.calls.length,0,'no storage calls are needed for effect changes')
+ assert.equal(fixture.submits,1)
+ assert.equal(fixture.button.value,'publish')
  assert.equal(fixture.context.dirty,false)
 })

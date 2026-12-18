@@ -23,17 +23,27 @@ Giới hạn bucket phải được đặt ở Supabase để server Storage th�
 
 ## 3. Tạo bảng một lần
 
-Cài Python **3.12**, rồi chạy từ thư mục repo trong PowerShell:
+Cách đơn giản nhất, không cần cài Python:
+
+1. Mở file [scripts/schema.sql](scripts/schema.sql), sao chép toàn bộ nội dung.
+2. Trong project Supabase, mở **SQL Editor → New query**.
+3. Chọn role `postgres`, dán SQL và chọn **Run**.
+4. Kiểm tra Table Editor, schema `public` có 6 bảng: `accounts`, `cards`, `site`, `guests`, `invites`, `wishes`.
+
+SQL tạo bảng và bật RLS trong cùng một transaction. Không cần chạy thêm `migrate.py` nếu đã chạy SQL thành công.
+
+Hoặc dùng CLI: cài Python **3.12**, rồi chạy từ **thư mục repo** (không phải `C:\Windows\System32`) trong PowerShell:
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:DATABASE_URL = Read-Host 'Supabase transaction pooler URI' -MaskInput
+$dbCredential = Read-Host 'Supabase transaction pooler URI' -AsSecureString
+$env:DATABASE_URL = [System.Net.NetworkCredential]::new('', $dbCredential).Password
 .\.venv\Scripts\python.exe scripts/migrate.py
 Remove-Item Env:DATABASE_URL
 ```
 
-`-MaskInput` cần PowerShell 7. Nếu dùng Windows PowerShell 5.1, có thể đặt biến qua giao diện Environment Variables của Windows rồi mở terminal mới. Không ghi mật khẩu vào script hoặc lịch sử lệnh.
+Các lệnh trên hỗ trợ PowerShell 5.1 và 7, không hiển thị URI khi nhập. Không ghi mật khẩu vào script hoặc lịch sử lệnh.
 
 Script tạo bảng và bật RLS để Supabase Data API không cho client anonymous đọc tài khoản/thiệp. App dùng kết nối SQL backend với role `postgres` từ URI dashboard; không chuyển sang SQL role không có quyền bypass RLS mà chưa thiết kế policy tương ứng. Không cần Supabase Auth.
 
@@ -44,6 +54,7 @@ Script tạo bảng và bật RLS để Supabase Data API không cho client anon
 - Vercel nhận diện Flask `app.py`. Không đặt Output Directory, không chạy Docker/Gunicorn.
 - Build Command lấy từ `vercel.json`: `python scripts/build_vercel.py`. Script chép `static/` thành `public/static/` để CDN phục vụ, URL cũ `/static/...` được giữ.
 - Python runtime được chọn là 3.12 qua `pyproject.toml`.
+- `vercel.json` đặt Function tại Singapore (`sin1`) để gần Supabase `ap-southeast-1`. Nếu database ở vùng khác, đổi Function region cho gần database. Cấu hình này dùng được với Hobby, cần deployment mới để áp dụng.
 
 ## 5. Điền Environment Variables
 
